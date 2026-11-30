@@ -4,7 +4,7 @@
 <div class="page-head">
     <div>
         <h1>Pembekalan pra-PKL</h1>
-        <p>Modul singkat dan kuis sebelum siswa berangkat PKL. Hasil lulus dapat ditampilkan siswa di Paspor Kompetensi.</p>
+        <p>Materi dan kuis singkat sebelum siswa berangkat PKL.</p>
     </div>
 </div>
 <div class="split">

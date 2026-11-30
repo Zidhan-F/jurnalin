@@ -16,6 +16,7 @@ final class RecordCheckOutAction
         Attendance $attendance,
         ?Coordinates $studentCoordinates,
         ?string $photoPath = null,
+        ?string $capturedAt = null,
     ): Attendance {
         if (! $attendance->status->countsTowardAttendanceScore()) {
             throw new DomainException('Absensi dengan status Sakit/Izin tidak memerlukan absen pulang.');
@@ -33,7 +34,7 @@ final class RecordCheckOutAction
         $distanceMeters = $studentCoordinates?->distanceMetersTo($placement->attendancePoint());
 
         $attendance->update([
-            'check_out_at' => CarbonImmutable::now('UTC'),
+            'check_out_at' => (\App\Support\OfflineCapture::time($capturedAt, CarbonImmutable::now($attendance->school?->timezone ?? 'Asia/Jakarta')) ?? CarbonImmutable::now())->utc(),
             'check_out_lat' => $studentCoordinates?->latitude,
             'check_out_lng' => $studentCoordinates?->longitude,
             'check_out_distance_m' => $distanceMeters,

@@ -80,14 +80,14 @@ final class ReviewSchedule
     {
         $frequency = self::frequency($teacher);
         $t = CarbonImmutable::parse($today->toDateString());
-        $placements = Placement::query()->with('pklPeriod')->where('teacher_id', $teacher->id)->where('status', 'active')->get();
+        $placements = Placement::query()->with(['pklPeriod', 'group'])->where('teacher_id', $teacher->id)->where('status', 'active')->get();
         $pendingQuery = Journal::query()->whereIn('placement_id', $placements->pluck('id'))->where('status', JournalStatus::Submitted);
         $pending = (clone $pendingQuery)->count();
         $oldest = (clone $pendingQuery)->min('journal_date');
 
         if ($frequency === 'end') {
-            $end = $placements->map(fn ($p) => $p->pklPeriod->end_date)->min();
-            $next = $end ? CarbonImmutable::parse($end->toDateString())->subDays(self::END_WINDOW_DAYS)->max($t) : $t;
+            $end = $placements->map(fn ($p) => $p->termEnd())->min();
+            $next = $end ? CarbonImmutable::parse($end)->subDays(self::END_WINDOW_DAYS)->max($t) : $t;
         } elseif ($frequency === 'daily') {
             $next = $t;
         } else {
@@ -117,8 +117,8 @@ final class ReviewSchedule
             return 'Guru pembimbing memeriksa jurnal setiap hari.';
         }
         $s = self::forTeacher($teacher, $today);
-        $when = $s['next']->isSameDay($today) ? 'hari ini' : 'sekitar '.$s['next']->translatedFormat('l, d M Y');
+        $when = $s['next']->isSameDay($today) ? 'hari ini' : $s['next']->translatedFormat('j M');
 
-        return 'Guru pembimbing memeriksa jurnal '.mb_strtolower(self::label($s['frequency'])).'. Pemeriksaan berikutnya '.$when.'. Tetap isi jurnal setiap hari kerja Anda, termasuk Sabtu atau Minggu bila tempat PKL buka.';
+        return 'Guru pembimbing memeriksa jurnal '.mb_strtolower(self::label($s['frequency'])).' (berikutnya '.$when.'). Tetap isi tiap hari kerja.';
     }
 }

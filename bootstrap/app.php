@@ -24,6 +24,7 @@ return Application::configure(basePath: dirname(__DIR__))
             SubstituteBindings::class,
             SetTenantContextMiddleware::class,
         );
+        $middleware->web(append: [\App\Http\Middleware\SecurityHeadersMiddleware::class]);
         $middleware->redirectGuestsTo('/login');
     })
     ->withExceptions(function (Exceptions $exceptions): void {

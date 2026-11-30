@@ -31,6 +31,7 @@ final class SuperAdminController extends Controller
             'schools' => $schools,
             'pendingCount' => $schools->where('status', SchoolStatus::PendingVerification)->count(),
             'activeCount' => $schools->where('status', SchoolStatus::Active)->count(),
+            'atRisk' => \App\Support\SchoolHealth::atRisk($schools),
         ]);
     }
 

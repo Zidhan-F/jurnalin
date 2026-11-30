@@ -15,7 +15,24 @@ class PlacementGroup extends Model
 {
     use BelongsToSchool, HasUuids;
 
-    protected $fillable = ['school_id', 'pkl_period_id', 'name', 'company_id', 'teacher_id', 'department_divisi', 'work_start_time', 'work_end_time'];
+    protected $fillable = ['school_id', 'pkl_period_id', 'name', 'company_id', 'teacher_id', 'department_divisi', 'work_start_time', 'work_end_time', 'start_date', 'end_date', 'period_term_id', 'works_on_holidays'];
+
+    public function periodTerm(): BelongsTo
+    {
+        return $this->belongsTo(PeriodTerm::class);
+    }
+
+    protected function casts(): array
+    {
+        return ['start_date' => 'date', 'end_date' => 'date', 'works_on_holidays' => 'boolean'];
+    }
+
+    public function term(): \App\Support\BillingTerm
+    {
+        $period = $this->period;
+
+        return \App\Support\BillingTerm::of($this->start_date ?? $period->start_date, $this->end_date ?? $period->end_date);
+    }
 
     public function period(): BelongsTo
     {

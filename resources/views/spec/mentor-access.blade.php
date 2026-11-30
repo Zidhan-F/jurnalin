@@ -4,7 +4,7 @@
 <div class="page-head">
     <div>
         <h1>Akses pembimbing industri</h1>
-        <p>Pembimbing lapangan memantau, meninjau, dan menilai dari HP tanpa membuat akun. Satu tautan dapat mencakup beberapa peserta, berbatas waktu, dan bisa dicabut kapan saja. Formulir kertas tetap tersedia di halaman Penilaian.</p>
+        <p>Pembimbing lapangan bisa menilai lewat tautan, tanpa membuat akun.</p>
     </div>
 </div>
 

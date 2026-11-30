@@ -550,3 +550,33 @@ Migrasi `2026_11_18_000013_create_period_classes_and_placement_groups.php`. Keti
 | `placements.placement_group_id` | FK nullable, `nullOnDelete` | Menambah anggota grup membuat penempatan aktif (lewat `ActivatePlacementAction`). Mengubah guru/jam grup memperbarui semua penempatan anggota. Menghapus grup tidak mengakhiri penempatan. |
 
 Logika ada di `App\Http\Controllers\Spec\PeriodRosterController`; tampilan di halaman periode (`/admin/periods/{id}?tab=kelas|grup|penempatan`). Grup penempatan berbeda dari `billing_groups` (tagihan langganan, menu Pembayaran).
+
+### Jangka waktu PKL dan tagihan per jangka waktu
+
+Migrasi `2026_11_19_000014_add_terms_to_groups_and_billing.php`.
+
+- `placement_groups.start_date` / `end_date` (nullable): jangka waktu grup di dalam periode, dipilih sebagai 1, 3, 6 bulan dari tanggal mulai, atau kustom. Kosong = seluruh periode. `Placement::term()` memakai jangka waktu ini untuk hari terjadwal, kalender, izin, target hari hadir (`requiredDays()`, proporsional terhadap `min_required_days`), dan tanggal di PDF.
+- `billing_groups.term_start` / `term_end` / `auto`: setiap baris tagihan menagih satu jangka waktu. `ManageBillingGroupsAction::syncPeriodGroup` membentuk baris otomatis per jangka waktu; baris yang belum dibayar diselaraskan ulang saat jangka waktu berubah, baris yang sudah dibayar atau menunggu verifikasi tidak diubah.
+- `App\Support\BillingTerm`: hitungan bulan tagihan (siklus bulan dari tanggal mulai, sisa hari dibulatkan ke atas) dan akhir akses setelah verifikasi.
+
+### Urutan penyusunan periode
+
+Migrasi `2026_11_19_000015_create_period_terms.php`: tabel `period_terms` (RLS FORCE) dan kolom `period_term_id` di `period_classes` dan `placement_groups`.
+
+Urutan di halaman periode: **1. Jangka waktu** (1, 3, 6 bulan, kustom, atau seluruh periode) lalu **2. Kelas** (wajib memilih jangka waktu bila sudah ada) lalu **3. Grup penempatan** (memilih jangka waktu; anggota hanya dari kelas dengan jangka waktu yang sama). Tanggal grup disalin dari jangka waktu dan ikut berubah bila jangka waktu diubah. `Placement::term()` memakai tanggal grup, lalu jangka waktu kelas, lalu periode. Jangka waktu yang sama dengan tanggal periode ikut bergeser bila tanggal periode diubah.
+
+Tagihan: bulan ditagih = bulan penuh jangka waktu; sisa kurang dari 15 hari tidak ditagih, 15 hari atau lebih dihitung satu bulan. Setelah jangka waktu selesai ada gratis 1 bulan untuk menyelesaikan jurnal.
+
+## Nilai singkat mentor dan tautan orang tua (2026-11-19)
+
+- `mentor_signoffs.ratings` (jsonb, opsional): nilai singkat per rentang tanda tangan untuk aspek `sikap`, `kerja`, `hadir` dengan pilihan `kurang` (65), `baik` (80), `sangat_baik` (92). Rata-ratanya tampil di halaman nilai guru sebagai bahan, bukan nilai otomatis.
+- `mentor_signoffs.recruit_interest` (boolean): tempat PKL tertarik merekrut siswa setelah lulus.
+- `students.guardian_link_hash` (unik, nullable): hash SHA-256 token tautan pantau orang tua (`/wali/{token}`). Halaman hanya menampilkan kehadiran dan judul jurnal, tanpa foto, lokasi, atau nilai. Membuat tautan baru mencabut yang lama. Bila terisi dan `parent_phone` ada, orang tua menerima WA saat siswa belum presensi.
+- Tugas terjadwal baru: `jurnalin:pengingat-presensi` (hari kerja 09.30) dan `jurnalin:ringkasan-mingguan` (Senin 07.00).
+
+## Libur, kiriman offline, dan notifikasi push (2026-11-19)
+
+- `placement_groups.works_on_holidays` (boolean): tempat PKL yang tetap buka saat libur nasional (hotel, restoran, rumah sakit). Hari libur periode tidak berlaku untuk siswa di grup ini (`Placement::isScheduledDay`, `holidayList`). Tombol "Isi libur nasional" di kebijakan periode mengisi tanggal tetap dan hari raya berbasis Paskah otomatis; hari raya kalender bulan hanya untuk tahun yang tercatat di `App\Support\NationalHolidays` dan wajib dicocokkan dengan SKB 3 Menteri.
+- `push_subscriptions` (RLS per sekolah): langganan Web Push per perangkat (`endpoint_hash` unik). Kunci VAPID di `.env` (`php artisan jurnalin:vapid`). Di Windows/XAMPP proses PHP butuh `OPENSSL_CONF` mengarah ke `openssl.cnf`.
+- Kiriman offline: form `data-outbox` (presensi, absen pulang, jurnal) disimpan di HP lalu dikirim ulang dengan header `X-Outbox` (dijawab JSON oleh `OutboxJsonMiddleware`). Jam presensi memakai `captured_at` bila hari yang sama dan paling lama 3 jam lalu; tertunda lebih dari 10 menit diberi tanda `sent_late` untuk ditinjau guru.
+- Tugas terjadwal baru: `jurnalin:ringkasan-wali` (Jumat 16.00).

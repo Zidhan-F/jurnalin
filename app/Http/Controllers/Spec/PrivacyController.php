@@ -65,14 +65,14 @@ final class PrivacyController extends Controller
 
         return response()->streamDownload(function () use ($user, $student): void {
             $out = fopen('php://output', 'w');
-            fputcsv($out, ['Bagian', 'Tanggal', 'Judul / Status', 'Isi']);
-            fputcsv($out, ['Profil', '', $user->name, $user->email.' / '.($user->phone ?? '-')]);
+            \App\Support\CsvSafe::put($out, ['Bagian', 'Tanggal', 'Judul / Status', 'Isi']);
+            \App\Support\CsvSafe::put($out, ['Profil', '', $user->name, $user->email.' / '.($user->phone ?? '-')]);
             if ($student) {
                 foreach (Journal::query()->where('student_id', $student->id)->orderBy('journal_date')->get() as $j) {
-                    fputcsv($out, ['Jurnal', $j->journal_date->toDateString(), $j->activity_title.' ('.$j->status->label().')', $j->activity_description]);
+                    \App\Support\CsvSafe::put($out, ['Jurnal', $j->journal_date->toDateString(), $j->activity_title.' ('.$j->status->label().')', $j->activity_description]);
                 }
                 foreach (Attendance::query()->where('student_id', $student->id)->orderBy('attendance_date')->get() as $a) {
-                    fputcsv($out, ['Presensi', $a->attendance_date->toDateString(), $a->status->label(), $a->exception_reason ?? '']);
+                    \App\Support\CsvSafe::put($out, ['Presensi', $a->attendance_date->toDateString(), $a->status->label(), $a->exception_reason ?? '']);
                 }
             }
             fclose($out);

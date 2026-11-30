@@ -135,8 +135,6 @@ html:has(.public-masthead) { scroll-padding-top: 5.5rem; }
 .period-facts { display: grid; grid-template-columns: repeat(2, minmax(0, auto)); gap: .75rem 1.25rem; }
 .period-facts dt, .group-estimate small { color: var(--color-muted); font-size: .875rem; }
 .period-facts dd { font-weight: 600; }
-.billing-help summary { padding-block: .75rem; min-height: 3rem; font-weight: 600; color: var(--color-navy); cursor: pointer; }
-.billing-help p { max-width: 66ch; line-height: 1.6; padding-bottom: .75rem; color: var(--color-muted); }
 .group-builder { background: var(--color-stone); border: 1px solid var(--color-border); border-radius: .6rem; padding-inline: clamp(.875rem, 3vw, 1.5rem); }
 .group-builder form { max-width: 40rem; }
 .group-estimate { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: .25rem 1rem; padding-block: 1rem; border-block: 1px solid var(--color-field); }
@@ -293,6 +291,8 @@ main :is(button, a.rounded-lg, input[type=file]), .student-page header button { 
 main a.rounded-lg { display: inline-flex; align-items: center; }
 label:has(input[type=checkbox]) { min-height: 3rem; align-items: center; cursor: pointer; }
 input[type=checkbox] { width: 1.125rem; height: 1.125rem; flex: none; accent-color: var(--color-navy); }
+/* 2.5.8: kotak centang tanpa label pembungkus (misalnya di sel tabel) minimal 24px. */
+:is(td, th) > input[type=checkbox] { width: 1.5rem; height: 1.5rem; }
 main .grid > *, main .flex > * { min-width: 0; }
 main .overflow-x-auto { max-width: 100%; }
 .public-menu, .footer-nav { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1.4rem; }
@@ -504,7 +504,7 @@ textarea.field { min-height: 5.5rem; }
 .btn-sm { min-height: 2.75rem; padding: .4rem .8rem; font-size: .875rem; }
 .btn:disabled { opacity: .6; cursor: not-allowed; }
 .btn-block { width: 100%; }
-.link { color: var(--color-navy); font-weight: 600; text-decoration: underline; text-underline-offset: .2em; }
+.link { color: var(--color-navy); font-weight: 600; text-decoration: underline; text-underline-offset: .2em; padding-block: .1875rem; }
 .link:hover { text-decoration-thickness: 2px; }
 .badge { display: inline-flex; align-items: center; gap: .3rem; padding: .15rem .55rem; border-radius: .375rem; font-size: .8125rem; font-weight: 650; white-space: nowrap; background: var(--color-stone); color: var(--color-muted); }
 .badge-ok { background: var(--color-emerald-tint); color: var(--color-emerald-strong); }
@@ -691,7 +691,7 @@ textarea.field { min-height: 5.5rem; }
 .student-account summary { display: grid; place-items: center; min-width: 2.75rem; min-height: 2.75rem; cursor: pointer; list-style: none; }
 .student-account summary::-webkit-details-marker { display: none; }
 .student-hero { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-.student-hero-mascot { flex: none; width: 7rem; height: auto; margin-block: -.5rem -1rem; }
+.student-hero-mascot { flex: none; width: 7rem; height: 7rem; border-radius: 999px; background: var(--color-stone); border: 1px solid var(--color-border); }
 .icon-tile { display: inline-grid; place-items: center; width: 2.75rem; height: 2.75rem; flex: none; border-radius: .6rem; background: var(--color-stone); color: var(--color-navy); }
 .presence-times { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; padding: .7rem .9rem; border-radius: .6rem; background: var(--color-stone); font-size: .9375rem; }
 .presence-times > div { display: flex; align-items: center; gap: .4rem; }
@@ -724,6 +724,7 @@ textarea.field { min-height: 5.5rem; }
 .front-checks { display: grid; gap: .45rem; margin-bottom: 1.25rem; }
 .front-checks li { display: flex; align-items: center; gap: .5rem; font-weight: 600; color: inherit; }
 .front-checks .ui-icon { color: inherit; }
+.role-character { flex: none; border-radius: 999px; background: var(--color-stone); border: 1px solid var(--color-border); }
 .role-illustration { width: 4.75rem; height: 4.75rem; margin-bottom: .75rem; padding: .25rem; border-radius: 999px; background: var(--color-paper); border: 1px solid var(--color-border); }
 .module-section { display: grid; gap: 1.5rem; }
 .module-list { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }

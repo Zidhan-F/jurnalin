@@ -27,7 +27,7 @@ Artisan::command('jurnalin:ringkasan-harian', function (): void {
         TenantContext::runInSchoolScope($school->id, function () use ($school): void {
             $today = CarbonImmutable::now($school->timezone);
             $placements = Placement::query()->with(['student.user', 'teacher.user', 'pklPeriod'])->where('status', PlacementStatus::Active)->get()
-                ->filter(fn ($p) => $p->pklPeriod->isScheduledDay($today));
+                ->filter(fn ($p) => $p->isScheduledDay($today));
             foreach ($placements->groupBy('teacher_id') as $items) {
                 $teacher = $items->first()->teacher->user;
                 $ids = $items->pluck('id');
@@ -53,6 +53,96 @@ Artisan::command('jurnalin:ringkasan-harian', function (): void {
     }
     $this->info('Ringkasan harian selesai untuk '.$schools->count().' sekolah.');
 })->purpose('Kirim ringkasan harian guru dan pengingat jurnal siswa');
+
+// Pengingat presensi pagi untuk siswa yang belum absen setelah batas terlambat.
+// Orang tua yang sudah diberi tautan pantau ikut menerima WA singkat.
+Artisan::command('jurnalin:pengingat-presensi', function (): void {
+    $sent = 0;
+    foreach (TenantContext::runAsSuperAdmin(fn () => School::query()->where('status', 'active')->get()) as $school) {
+        $sent += TenantContext::runInSchoolScope($school->id, function () use ($school): int {
+            $now = CarbonImmutable::now($school->timezone);
+            $count = 0;
+            $placements = Placement::query()->with(['student.user', 'pklPeriod', 'group'])->where('status', PlacementStatus::Active)->get()
+                ->filter(fn ($p) => $p->isScheduledDay($now));
+            foreach ($placements as $p) {
+                $deadline = CarbonImmutable::parse($now->toDateString().' '.$p->work_start_time, $school->timezone)->addMinutes($school->late_tolerance_minutes);
+                if ($now->lessThan($deadline) || Attendance::query()->where('placement_id', $p->id)->whereDate('attendance_date', $now->toDateString())->exists()) {
+                    continue;
+                }
+                Notify::user($p->student->user, 'reminder.attendance', 'Anda belum presensi hari ini', null, '/student');
+                WhatsAppGateway::send($school, $p->student->user, $p->student->user->phone, 'student_attendance_reminder');
+                if ($p->student->guardian_link_hash && $p->student->parent_phone) {
+                    WhatsAppGateway::send($school, null, $p->student->parent_phone, 'guardian_absent_alert', ['name' => $p->student->user->name]);
+                }
+                $count++;
+            }
+
+            return $count;
+        });
+    }
+    $this->info("Pengingat presensi terkirim ke {$sent} siswa.");
+})->purpose('Ingatkan siswa yang belum presensi, kabari orang tua');
+
+// Ringkasan mingguan guru setiap Senin pagi: siswa yang perlu perhatian dan pekerjaan yang menunggu.
+Artisan::command('jurnalin:ringkasan-mingguan', function (): void {
+    foreach (TenantContext::runAsSuperAdmin(fn () => School::query()->where('status', 'active')->get()) as $school) {
+        TenantContext::runInSchoolScope($school->id, function () use ($school): void {
+            $today = CarbonImmutable::now($school->timezone)->toDateString();
+            $placements = Placement::query()->with(['student.user', 'teacher.user', 'pklPeriod', 'group'])->where('status', PlacementStatus::Active)->get();
+            foreach ($placements->groupBy('teacher_id') as $items) {
+                $teacher = $items->first()->teacher->user;
+                $ids = $items->pluck('id');
+                $vars = [
+                    'attention' => \App\Support\PklMonitor::alerts($items, $today)->pluck('placement.id')->unique()->count(),
+                    'pending_journals' => Journal::query()->whereIn('placement_id', $ids)->where('status', 'submitted')->count(),
+                    'pending_leaves' => LeaveRequest::query()->whereIn('placement_id', $ids)->where('status', 'submitted')->count(),
+                ];
+                Notify::user($teacher, 'digest.weekly', "Minggu ini: {$vars['attention']} siswa perlu perhatian, {$vars['pending_journals']} jurnal dan {$vars['pending_leaves']} izin menunggu", null, '/teacher');
+                WhatsAppGateway::send($school, $teacher, $teacher->phone, 'teacher_weekly_digest', $vars);
+            }
+        });
+    }
+    $this->info('Ringkasan mingguan selesai.');
+})->purpose('Ringkasan mingguan untuk guru pembimbing');
+
+// Ringkasan mingguan untuk orang tua yang sudah diberi tautan pantau (Jumat sore).
+Artisan::command('jurnalin:ringkasan-wali', function (): void {
+    $sent = 0;
+    foreach (TenantContext::runAsSuperAdmin(fn () => School::query()->where('status', 'active')->get()) as $school) {
+        $sent += TenantContext::runInSchoolScope($school->id, function () use ($school): int {
+            $today = CarbonImmutable::now($school->timezone);
+            $monday = $today->startOfWeek()->toDateString();
+            $count = 0;
+            $placements = Placement::query()->with(['student.user', 'pklPeriod', 'group'])->where('status', PlacementStatus::Active)
+                ->whereHas('student', fn ($q) => $q->whereNotNull('guardian_link_hash')->whereNotNull('parent_phone'))->get();
+            foreach ($placements as $p) {
+                $days = array_values(array_filter($p->scheduledDates($today), fn ($d) => $d >= $monday));
+                if ($days === []) {
+                    continue;
+                }
+                $vars = [
+                    'name' => $p->student->user->name,
+                    'present' => Attendance::query()->where('placement_id', $p->id)->whereDate('attendance_date', '>=', $monday)->whereNotIn('status', ['sick', 'permission'])->count(),
+                    'days' => count($days),
+                    'journals' => Journal::query()->where('placement_id', $p->id)->whereDate('journal_date', '>=', $monday)->count(),
+                ];
+                WhatsAppGateway::send($school, null, $p->student->parent_phone, 'guardian_weekly_summary', $vars);
+                $count++;
+            }
+
+            return $count;
+        });
+    }
+    $this->info("Ringkasan mingguan orang tua: {$sent} pesan.");
+})->purpose('Ringkasan mingguan kehadiran dan jurnal untuk orang tua');
+
+// Buat pasangan kunci VAPID untuk notifikasi push (tempel hasilnya ke .env).
+Artisan::command('jurnalin:vapid', function (): void {
+    $keys = \Minishlink\WebPush\VAPID::createVapidKeys();
+    $this->line('VAPID_PUBLIC_KEY='.$keys['publicKey']);
+    $this->line('VAPID_PRIVATE_KEY='.$keys['privateKey']);
+    $this->comment('Simpan kunci privat hanya di .env server. Di Windows/XAMPP set OPENSSL_CONF ke openssl.cnf bila gagal.');
+})->purpose('Buat kunci VAPID untuk notifikasi push');
 
 // S08/10.5: hapus swafoto presensi yang melewati masa simpan sekolah & arsipkan periode yang sudah lewat 1 tahun.
 Artisan::command('jurnalin:retensi', function (): void {
@@ -103,5 +193,8 @@ Artisan::command('jurnalin:pengingat-hubin', function (): void {
 })->purpose('Pengingat MoU/PKS yang akan berakhir');
 
 Schedule::command('jurnalin:ringkasan-harian')->dailyAt('15:00')->timezone('Asia/Jakarta');
+Schedule::command('jurnalin:pengingat-presensi')->weekdays()->at('09:30')->timezone('Asia/Jakarta');
+Schedule::command('jurnalin:ringkasan-mingguan')->mondays()->at('07:00')->timezone('Asia/Jakarta');
+Schedule::command('jurnalin:ringkasan-wali')->fridays()->at('16:00')->timezone('Asia/Jakarta');
 Schedule::command('jurnalin:pengingat-hubin')->dailyAt('07:00')->timezone('Asia/Jakarta');
 Schedule::command('jurnalin:retensi')->dailyAt('02:00')->timezone('Asia/Jakarta');

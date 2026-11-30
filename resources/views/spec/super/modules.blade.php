@@ -4,7 +4,7 @@
 <div class="page-head">
     <div>
         <h1>Aktivasi modul per sekolah</h1>
-        <p>Aktifkan add-on (Hubin, Magang Guru, AI, UKK, Tracer, WhatsApp) atau fitur Pro sebagai uji coba pilot. Menu, rute, dan job modul hanya tersedia bila aktif. Penonaktifan tidak menghapus data.</p>
+        <p>Aktifkan fitur tambahan per sekolah. Mematikan tidak menghapus data.</p>
     </div>
 </div>
 

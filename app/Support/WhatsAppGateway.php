@@ -21,6 +21,10 @@ final class WhatsAppGateway
     public const TEMPLATES = [
         'teacher_daily_digest' => 'Ringkasan harian Jurnalin: {pending_attendance} siswa belum presensi, {pending_journals} jurnal menunggu review, {pending_leaves} izin menunggu. Buka Jurnalin untuk detail.',
         'student_journal_reminder' => 'Pengingat Jurnalin: jurnal kegiatan PKL hari ini belum tercatat. Isi sebelum pulang ya.',
+        'student_attendance_reminder' => 'Pengingat Jurnalin: presensi PKL hari ini belum tercatat. Buka Jurnalin dan absen sekarang.',
+        'guardian_weekly_summary' => 'Ringkasan PKL minggu ini dari sekolah: {name} hadir {present} dari {days} hari kerja dan mengisi {journals} jurnal. Detail ada di tautan pantau dari sekolah.',
+        'guardian_absent_alert' => 'Info Jurnalin dari sekolah: {name} belum tercatat presensi PKL hari ini.',
+        'teacher_weekly_digest' => 'Ringkasan mingguan Jurnalin: {attention} siswa perlu perhatian, {pending_journals} jurnal dan {pending_leaves} izin menunggu. Buka Jurnalin untuk detail.',
         'mentor_evaluation_reminder' => 'Pengingat Jurnalin dari sekolah: evaluasi akhir peserta PKL menunggu. Buka tautan yang dikirim guru pembimbing.',
     ];
 

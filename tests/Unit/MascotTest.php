@@ -13,12 +13,12 @@ class MascotTest extends TestCase
     public static function genders(): array
     {
         return [
-            'L' => ['L', 'student-male.svg'],
-            'l kecil' => ['l', 'student-male.svg'],
-            'P' => ['P', 'student-female.svg'],
-            'p kecil' => ['p', 'student-female.svg'],
-            'kosong' => [null, 'student-neutral.svg'],
-            'string kosong' => ['', 'student-neutral.svg'],
+            'L' => ['L', 'student-male.webp'],
+            'l kecil' => ['l', 'student-male.webp'],
+            'P' => ['P', 'student-female.webp'],
+            'p kecil' => ['p', 'student-female.webp'],
+            'kosong' => [null, 'student.webp'],
+            'string kosong' => ['', 'student.webp'],
         ];
     }
 
@@ -36,7 +36,7 @@ class MascotTest extends TestCase
 
     public static function fullBody(): array
     {
-        return [['L', 'mascot-male.svg'], ['p', 'mascot-female.svg'], [null, 'mascot-neutral.svg']];
+        return [['L', 'student-hero-male.webp'], ['p', 'student-hero-female.webp'], [null, 'student-hero.webp']];
     }
 
     public function test_initials_skip_academic_titles(): void

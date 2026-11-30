@@ -50,7 +50,7 @@ class WebPerformanceTest extends TestCase
     {
         $this->seed();
         $this->actingAs($this->userByEmail('guru.perhotelan@smkn1par-bdg.sch.id'))->get('/teacher')->assertOk()
-            ->assertSee('Progres peserta')->assertDontSee('data-chart', false);
+            ->assertSee('Yang perlu dikerjakan')->assertDontSee('data-chart', false);
     }
 
     public function test_layouts_load_self_hosted_fonts(): void

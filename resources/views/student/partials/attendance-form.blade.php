@@ -181,7 +181,7 @@
                 </button>
             </div>
 
-            <form method="POST" action="/student/check-in" enctype="multipart/form-data" class="space-y-4" x-ref="checkinForm">
+            <form method="POST" action="/student/check-in" enctype="multipart/form-data" class="space-y-4" x-ref="checkinForm" data-outbox="Presensi">
                 @csrf
 
                 <input type="hidden" name="device_id" :value="deviceId">
@@ -238,7 +238,7 @@
                     <button type="submit" name="mode" value="present" x-ref="presentSubmit" class="sr-only" tabindex="-1" aria-hidden="true">Kirim presensi</button>
 
                     @if($trackingAllowed)
-                        <input id="arrival-photo" x-ref="camera" type="file" accept="image/*" capture="user" class="sr-only" tabindex="-1" @change="fromFile($event)">
+                        <input id="arrival-photo" x-ref="camera" type="file" accept="image/*" capture="user" class="sr-only" tabindex="-1" aria-hidden="true" aria-label="Foto kedatangan" @change="fromFile($event)">
                         <button type="button" x-show="! camOpen" @click="openCamera()" :disabled="sending"
                             class="w-full py-3.5 px-5 rounded-lg bg-emerald-check hover:bg-emerald-strong disabled:opacity-60 text-white font-bold text-base min-h-12 cursor-pointer inline-flex items-center justify-center gap-2">
                             <x-icon name="camera" /> Absen Masuk: Buka Kamera
@@ -266,7 +266,7 @@
                                     x-text="sending ? 'Mengirim...' : (needReason ? 'Kirim dengan alasan' : 'Kirim absen')">Kirim absen</button>
                             </div>
                         </div>
-                        <p class="hint">Swafoto diambil dari kamera depan, dikompres di HP (di bawah 150 KB), dan dikirim bersama lokasi. Dihapus otomatis setelah {{ $school->selfie_retention_days }} hari dan tidak dipakai untuk pengenalan wajah.</p>
+                        <p class="hint">Foto dikecilkan otomatis dan dihapus setelah {{ $school->selfie_retention_days }} hari.</p>
                     @else
                         <button type="button" @click="submitPresent()" :disabled="sending"
                             class="w-full py-3.5 px-5 rounded-lg bg-emerald-check hover:bg-emerald-strong disabled:opacity-60 text-white font-bold text-base min-h-12 cursor-pointer">
@@ -322,7 +322,7 @@
             </div>
 
             @if($todayAttendance->status->countsTowardAttendanceScore() && $todayAttendance->check_out_at === null)
-                <form method="POST" action="/student/check-out" class="space-y-3 pt-1">
+                <form method="POST" action="/student/check-out" class="space-y-3 pt-1" data-outbox="Absen pulang">
                     @csrf
                     @if($useLocation)
                     <div class="rounded-lg border border-border bg-paper p-3 space-y-2 text-xs">

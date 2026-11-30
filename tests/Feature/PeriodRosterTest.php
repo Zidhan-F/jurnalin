@@ -41,6 +41,7 @@ class PeriodRosterTest extends TestCase
         $this->scoped(function (): void {
             PlacementGroup::query()->where('pkl_period_id', $this->period->id)->delete();
             PeriodClass::query()->where('pkl_period_id', $this->period->id)->delete();
+            \App\Models\PeriodTerm::query()->where('pkl_period_id', $this->period->id)->delete();
         });
     }
 
@@ -81,7 +82,7 @@ class PeriodRosterTest extends TestCase
         $this->actingAs($this->admin)->post($this->url("/kelas/{$class->id}/siswa/{$student->id}/keluar"))->assertRedirect();
         $this->assertCount(1, $this->scoped(fn () => $class->fresh()->members));
 
-        $this->actingAs($this->admin)->get($this->url('?tab=kelas'))->assertOk()->assertSee('XII Perhotelan 1')->assertSee('Tambah kelas ke periode');
+        $this->actingAs($this->admin)->get($this->url('?tab=kelas'))->assertOk()->assertSee('XII Perhotelan 1')->assertSee('Isi lama PKL dulu');
     }
 
     public function test_group_places_new_students_joins_same_company_and_reports_others(): void

@@ -5,47 +5,53 @@ declare(strict_types=1);
 namespace App\Support;
 
 /**
- * Karakter kartun (Avataaars via DiceBear, badan maskot digambar khusus) dan ikon Fluent Emoji (MIT)
- * di public/images/illustrations, serta inisial avatar.
- * Maskot siswa mengikuti students.gender: L laki-laki, P perempuan, kosong netral.
+ * Semua karakter dari Jurnalin UI Asset Kit (WebP) di public/images/characters: kartu peran, ikon KPI,
+ * avatar siswa (192 px), dan maskot sapaan beranda siswa (288 px).
+ * Karakter siswa mengikuti students.gender: L siswa, P siswi, kosong gambar siswa dan siswi berdua
+ * (juga dipakai untuk peran "siswa" umum seperti Peserta PKL).
  */
 final class Mascot
 {
     public const ROLES = ['student', 'teacher', 'admin', 'mentor', 'intern_teacher', 'examiner', 'alumni', 'superadmin'];
 
-    private const BASE = '/images/illustrations/';
+    private const CHARACTERS = '/images/characters/';
 
     public static function forStudent(?string $gender): string
     {
-        return self::BASE.match (strtoupper(trim((string) $gender))) {
-            'L' => 'student-male.svg',
-            'P' => 'student-female.svg',
-            default => 'student-neutral.svg',
+        return self::CHARACTERS.match (self::gender($gender)) {
+            'L' => 'student-male.webp',
+            'P' => 'student-female.webp',
+            default => 'student.webp',
         };
     }
 
-    /** Maskot siswa seluruh badan (seragam, ransel, buku jurnal, melambai) untuk sapaan beranda. */
+    /** Karakter siswa ukuran besar untuk sapaan beranda siswa. */
     public static function fullBody(?string $gender): string
     {
-        return self::BASE.match (strtoupper(trim((string) $gender))) {
-            'L' => 'mascot-male.svg',
-            'P' => 'mascot-female.svg',
-            default => 'mascot-neutral.svg',
+        return self::CHARACTERS.match (self::gender($gender)) {
+            'L' => 'student-hero-male.webp',
+            'P' => 'student-hero-female.webp',
+            default => 'student-hero.webp',
         };
+    }
+
+    private static function gender(?string $gender): string
+    {
+        return strtoupper(trim((string) $gender));
     }
 
     public static function teacher(): string
     {
-        return self::BASE.'teacher.svg';
+        return self::role('teacher');
     }
 
     public static function role(string $key): string
     {
-        return self::BASE.match ($key) {
-            'student' => 'student-neutral.svg',
-            'teacher', 'admin', 'mentor', 'intern_teacher', 'examiner', 'alumni', 'superadmin' => $key.'.svg',
-            default => throw new \InvalidArgumentException("Peran ilustrasi tidak dikenal: {$key}"),
-        };
+        if (! in_array($key, self::ROLES, true)) {
+            throw new \InvalidArgumentException("Peran ilustrasi tidak dikenal: {$key}");
+        }
+
+        return self::CHARACTERS.$key.'.webp';
     }
 
     /** Maksimal dua huruf kapital dari nama, mengabaikan gelar setelah koma dan keterangan dalam tanda kurung. */

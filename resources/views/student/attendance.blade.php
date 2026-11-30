@@ -3,7 +3,7 @@
 @section('content')
 <div>
     <h1 class="text-xl font-bold text-ink">Presensi</h1>
-    <p class="hint">Absen masuk saat tiba di tempat PKL, absen pulang setelah jam kerja selesai. Sakit atau izin juga diajukan di sini.</p>
+    <p class="hint">Absen saat tiba dan saat pulang.</p>
 </div>
 
 @if($placement === null)

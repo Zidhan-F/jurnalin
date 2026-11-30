@@ -2,9 +2,12 @@
 
 @section('content')
 <div class="page-head">
-    <div>
+    <div class="flex items-center gap-3">
+        <x-role-character role="intern_teacher" :user="auth()->user()" />
+        <div>
         <h1>Magang guru</h1>
-        <p>Konteks peserta magang di akun guru Anda. Jurnal Anda ditinjau guru lain; Anda tidak dapat menyetujui jurnal sendiri.</p>
+        <p>Magang Anda. Jurnal Anda diperiksa guru lain.</p>
+        </div>
     </div>
 </div>
 

@@ -4,7 +4,7 @@
 <div class="page-head">
     <div>
         <h1>Kalender PKL</h1>
-        <p>Lihat hari yang sudah tercatat, menunggu review, izin, dan libur. Ketuk Jurnal untuk melengkapi hari yang belum tercatat.</p>
+        <p>Lihat hari yang sudah dan belum tercatat.</p>
     </div>
 </div>
 @if($placement === null)

@@ -4,7 +4,7 @@
 <div class="page-head">
     <div>
         <h1>Pusat kemitraan Hubin</h1>
-        <p>Kemitraan sekolah dengan industri: status mitra, kuota periode {{ $period?->name ?? 'aktif' }}, dokumen kerja sama, pengingat, dan distribusi peserta. Angka terkonfirmasi dibedakan dari yang belum.</p>
+        <p>Mitra industri, kuota, dan dokumen kerja sama.</p>
     </div>
     <div class="flex flex-wrap gap-2">
         <a href="{{ route('admin.hubin.placements') }}" class="btn btn-navy btn-sm">Penempatan massal</a>

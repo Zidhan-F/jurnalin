@@ -4,7 +4,7 @@
 <div class="page-head">
     <div>
         <h1>Tujuan Pembelajaran (TP)</h1>
-        <p>Katalog TP PKL Kurikulum Merdeka bawaan yang bisa disesuaikan sekolah, ditambah target kompetensi magang guru. Dipakai untuk penautan jurnal dan nilai akhir berbasis TP.</p>
+        <p>Daftar Tujuan Pembelajaran untuk jurnal dan nilai akhir.</p>
     </div>
 </div>
 <div class="split">

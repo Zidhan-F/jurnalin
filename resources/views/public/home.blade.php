@@ -120,7 +120,7 @@
         <ul class="role-list">
             @foreach($roles as $role)
                 <li>
-                    <img src="{{ \App\Support\Mascot::role($role['img']) }}" width="76" height="76" alt="" loading="lazy" class="role-illustration">
+                    <img src="{{ \App\Support\Mascot::role($role['img']) }}" width="76" height="76" alt="" loading="lazy" decoding="async" class="role-illustration">
                     <h3>{{ $role['title'] }}</h3>
                     <ul>
                         @foreach($role['items'] as $item)
@@ -140,7 +140,7 @@
         <ul class="module-list">
             @foreach($modules as $module)
                 <li>
-                    <img src="/images/illustrations/{{ $module['img'] }}.svg" width="48" height="48" alt="" loading="lazy">
+                    <img src="{{ in_array($module['img'], \App\Support\Mascot::ROLES, true) ? \App\Support\Mascot::role($module['img']) : '/images/illustrations/'.$module['img'].'.svg' }}" width="48" height="48" alt="" loading="lazy" decoding="async">
                     <div>
                         <h3>{{ $module['title'] }} <span @class(['badge', 'badge-navy' => $module['tag'] === 'Inti'])>{{ $module['tag'] }}</span></h3>
                         <p>{{ $module['text'] }}</p>
@@ -231,7 +231,6 @@
         </div>
         <p class="price-note">Tempat PKL dan pembimbing industri tidak dikenai biaya dan tidak perlu membuat akun.</p>
         <p class="price-note">Setelah periode berbayar, sekolah mendapat <strong>tambahan satu bulan gratis</strong> dengan seluruh fitur tetap aktif penuh.</p>
-        <details class="billing-help"><summary>Kapan akses dimulai dan bagaimana sisa bulan dihitung?</summary><p>Admin Jurnalin memverifikasi bukti transfer. Periode mulai aktif saat pembayaran terverifikasi atau pada tanggal mulai PKL jika periode belum dimulai. Sisa durasi kurang dari sebulan dihitung satu bulan penuh untuk biaya.</p></details>
     </section>
 
     <section id="faq" class="faq-section" aria-labelledby="judul-faq">

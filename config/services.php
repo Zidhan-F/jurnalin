@@ -36,6 +36,12 @@ return [
     ],
 
     // Ringkasan & pengingat WhatsApp otomatis (P42). driver: log | http
+    'webpush' => [
+        'public_key' => env('VAPID_PUBLIC_KEY'),
+        'private_key' => env('VAPID_PRIVATE_KEY'),
+        'subject' => env('VAPID_SUBJECT', 'https://jurnalin.id'),
+    ],
+
     'whatsapp' => [
         'driver' => env('WHATSAPP_DRIVER', 'log'),
         'url' => env('WHATSAPP_API_URL'),

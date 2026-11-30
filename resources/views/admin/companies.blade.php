@@ -5,8 +5,8 @@
     <div class="lg:col-span-5 rounded-xl border border-border bg-stone p-6 space-y-4">
         <div>
             <h1 class="text-xl font-bold text-ink">Tambah tempat PKL</h1>
-            <p class="text-sm text-muted mt-1">Tempat PKL juga disebut DUDI (Dunia Usaha dan Dunia Industri): perusahaan, kantor, bengkel, hotel, atau instansi tempat siswa praktik.</p>
-            <p class="text-xs text-muted mt-1">Klik peta untuk menentukan titik koordinat tempat PKL yang dipakai sebagai pusat radius absen siswa.</p>
+            <p class="text-sm text-muted mt-1">Perusahaan, hotel, bengkel, atau instansi tempat siswa PKL.</p>
+            <p class="text-xs text-muted mt-1">Klik peta untuk menandai lokasi absen.</p>
         </div>
 
         <form method="POST" action="/admin/companies" class="space-y-3.5">

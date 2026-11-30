@@ -109,7 +109,7 @@ final class PassportController extends Controller
         return [
             'about' => $settings['about'] ?? '',
             'placements' => $placements->map(fn ($p) => ['company' => $p->company->name, 'division' => $p->department_divisi, 'period' => $p->pklPeriod->name,
-                'from' => $p->pklPeriod->start_date, 'until' => $p->pklPeriod->end_date,
+                'from' => $p->term()->start, 'until' => $p->term()->end,
                 'grade' => ($settings['grade'] ?? false) && $p->assessment?->finalized_at ? ['score' => $p->assessment->final_score, 'predicate' => $p->assessment->predicate, 'description' => $p->assessment->achievement_description] : null]),
             'objectives' => ($settings['objectives'] ?? false) && $placements->first() ? LearningObjectives::progress($student->school, $placements->first()->id)->filter(fn ($r) => $r['verified'] > 0)->values() : collect(),
             'proofs' => ($settings['proofs'] ?? false) ? WorkProof::query()->whereIn('placement_id', $ids)->where('status', 'verified')->where('publish_allowed', true)->get() : collect(),

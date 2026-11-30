@@ -39,6 +39,7 @@ Route::middleware('throttle:30,1')->group(function (): void {
     Route::get('/verifikasi', [CertificateController::class, 'verifyForm'])->name('verify.form');
     Route::get('/verifikasi/{code}', [CertificateController::class, 'verify'])->name('verify.show');
 
+    Route::get('/wali/{token}', [\App\Http\Controllers\GuardianLinkController::class, 'show'])->name('guardian.show');
     Route::get('/persetujuan/{token}', [PrivacyController::class, 'guardianForm'])->name('consent.form');
     Route::post('/persetujuan/{token}', [PrivacyController::class, 'guardianSubmit'])->name('consent.submit');
 
@@ -66,6 +67,8 @@ Route::get('/robots.txt', fn () => response()->view('public.robots')->header('Co
 
 Route::middleware(['auth', 'tenant.context'])->group(function (): void {
     Route::get('/notifikasi', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('/push/langganan', [\App\Http\Controllers\PushSubscriptionController::class, 'store'])->middleware('throttle:10,1')->name('push.subscribe');
+    Route::post('/push/berhenti', [\App\Http\Controllers\PushSubscriptionController::class, 'destroy'])->middleware('throttle:10,1')->name('push.unsubscribe');
     Route::get('/notifikasi/{notification}', [NotificationController::class, 'open'])->name('notifications.open');
     Route::post('/notifikasi/baca-semua', [NotificationController::class, 'readAll'])->name('notifications.read-all');
 
@@ -104,6 +107,8 @@ Route::middleware(['auth', 'tenant.context'])->group(function (): void {
         Route::post('/laporan-siswa/{ticket}', [SupportTicketController::class, 'update'])->name('tickets.update');
 
         Route::get('/pantau/siswa/{placement}', [MonitoringController::class, 'participant'])->name('monitor.participant');
+        Route::post('/pantau/siswa/{placement}/tautan-wali', [\App\Http\Controllers\GuardianLinkController::class, 'store'])->name('guardian.store');
+        Route::post('/pantau/siswa/{placement}/tautan-wali/cabut', [\App\Http\Controllers\GuardianLinkController::class, 'destroy'])->name('guardian.destroy');
         Route::get('/pantau/peringatan', [MonitoringController::class, 'alerts'])->name('monitor.alerts');
         Route::post('/pantau/siswa/{placement}/target', [LearningController::class, 'storeTarget'])->name('learning.target.store');
         Route::post('/pantau/target/{target}/selesai', [LearningController::class, 'closeTarget'])->name('learning.target.close');
@@ -113,7 +118,7 @@ Route::middleware(['auth', 'tenant.context'])->group(function (): void {
         Route::post('/pantau/bukti-kerja/{proof}/tinjau', [LearningController::class, 'reviewProof'])->name('learning.proof.review');
         Route::post('/pantau/jurnal/{journal}/tp', [LearningController::class, 'verifyObjectives'])->name('learning.objectives.verify');
         Route::post('/pantau/jurnal/{journal}/buka-ulang', [LeaveController::class, 'reopenJournal'])->name('journals.reopen');
-        Route::get('/pantau/siswa/{placement}/ringkasan-ai', [AiController::class, 'mentorSummary'])->name('ai.mentor-summary');
+        Route::get('/pantau/siswa/{placement}/ringkasan-ai', [AiController::class, 'mentorSummary'])->middleware('throttle:20,1')->name('ai.mentor-summary');
     });
 
     // ---------- SISWA ----------
@@ -162,11 +167,17 @@ Route::middleware(['auth', 'tenant.context'])->group(function (): void {
     Route::prefix('admin')->middleware('role:school_admin')->name('admin.')->group(function (): void {
         Route::get('/periods/{period}', [MonitoringController::class, 'period'])->name('periods.show');
         Route::post('/periods/{period}/policy', [MonitoringController::class, 'updatePeriodPolicy'])->name('periods.policy');
+        Route::post('/periods/{period}/jangka', [PeriodRosterController::class, 'storeTerm'])->name('periods.terms.store');
+        Route::post('/periods/{period}/jangka/{periodTerm}', [PeriodRosterController::class, 'updateTerm'])->name('periods.terms.update');
+        Route::post('/periods/{period}/jangka/{periodTerm}/hapus', [PeriodRosterController::class, 'destroyTerm'])->name('periods.terms.destroy');
         Route::post('/periods/{period}/kelas', [PeriodRosterController::class, 'storeClass'])->name('periods.classes.store');
+        Route::post('/periods/{period}/kelas/{periodClass}/jangka', [PeriodRosterController::class, 'updateClassTerm'])->name('periods.classes.term');
         Route::post('/periods/{period}/kelas/{periodClass}/siswa', [PeriodRosterController::class, 'addClassMembers'])->name('periods.classes.members');
         Route::post('/periods/{period}/kelas/{periodClass}/siswa/{student}/keluar', [PeriodRosterController::class, 'removeClassMember'])->name('periods.classes.remove-member');
         Route::post('/periods/{period}/kelas/{periodClass}/hapus', [PeriodRosterController::class, 'destroyClass'])->name('periods.classes.destroy');
+        Route::post('/periods/{period}/kelas/{periodClass}/kartu-masuk', [PeriodRosterController::class, 'loginCards'])->middleware('throttle:10,1')->name('periods.classes.cards');
         Route::post('/periods/{period}/grup', [PeriodRosterController::class, 'storeGroup'])->name('periods.groups.store');
+        Route::post('/periods/{period}/grup-saran', [PeriodRosterController::class, 'applySuggestions'])->name('periods.groups.suggestions');
         Route::post('/periods/{period}/grup/{placementGroup}', [PeriodRosterController::class, 'updateGroup'])->name('periods.groups.update');
         Route::post('/periods/{period}/grup/{placementGroup}/siswa', [PeriodRosterController::class, 'addGroupMembers'])->name('periods.groups.members');
         Route::post('/periods/{period}/grup/{placementGroup}/keluar/{placement}', [PeriodRosterController::class, 'removeGroupMember'])->name('periods.groups.remove-member');

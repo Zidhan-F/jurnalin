@@ -11,10 +11,11 @@ use Carbon\CarbonImmutable;
 final class PklProgress
 {
     /** @return array{current: int, total: int, percent: int} */
-    public static function weeks(PklPeriod $period, CarbonImmutable $today): array
+    public static function weeks(PklPeriod|\App\Models\Placement $subject, CarbonImmutable $today): array
     {
-        $start = CarbonImmutable::parse($period->start_date->toDateString());
-        $end = CarbonImmutable::parse($period->end_date->toDateString());
+        $term = $subject->term();
+        $start = $term->start;
+        $end = $term->end;
         $day = CarbonImmutable::parse($today->toDateString());
 
         $total = max(1, (int) ceil(((int) $start->diffInDays($end) + 1) / 7));

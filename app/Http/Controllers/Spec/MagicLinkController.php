@@ -88,15 +88,6 @@ final class MagicLinkController extends Controller
 
     private function createLink(User $user, \DateTimeInterface $expires): string
     {
-        [$token, $hash] = PublicToken::make(48);
-        DB::table('login_tokens')->insert([
-            'id' => (string) Str::uuid(),
-            'user_id' => $user->id,
-            'token_hash' => $hash,
-            'expires_at' => $expires,
-            'created_at' => now(),
-        ]);
-
-        return route('magic.consume', $token);
+        return \App\Support\LoginLinks::create($user, $expires);
     }
 }

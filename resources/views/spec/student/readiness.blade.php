@@ -4,7 +4,7 @@
 <div class="page-head">
     <div>
         <h1>Pembekalan pra-PKL</h1>
-        <p>Modul singkat sebelum berangkat: K3, etika kerja, dan komunikasi. Baca materi lalu kerjakan kuis.</p>
+        <p>Baca materi singkat, lalu kerjakan kuis.</p>
     </div>
 </div>
 @forelse($modules as $m)

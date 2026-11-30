@@ -29,7 +29,7 @@ class SchoolPlansAndPaymentsTest extends TestCase
         $period->end_date = '2026-03-09';
         $this->assertCount(2, $period->billingCycles());
         $this->assertSame('2026-03-09', $period->accessEndsFrom($period->start_date->toImmutable())->toDateString());
-        $this->assertEquals(600000, 100 * SchoolPlan::Regular->price() * count($period->billingCycles()));
+        $this->assertSame(1, $period->term()->months(), 'sisa 10 hari tidak ditagih');
     }
 
     public function test_verified_payment_unlocks_six_months_then_one_calendar_month_for_journals(): void
@@ -45,6 +45,7 @@ class SchoolPlansAndPaymentsTest extends TestCase
         $period = TenantContext::runInSchoolScope($admin->school_id, function () {
             $period = PklPeriod::firstOrFail();
             $period->update(['start_date' => '2027-01-01', 'end_date' => '2027-06-30']);
+            $period->placements()->update(['legacy_access' => false]); // penempatan baru, tanpa akses lama
 
             return $period;
         });
@@ -119,7 +120,7 @@ class SchoolPlansAndPaymentsTest extends TestCase
         $group = TenantContext::runInSchoolScope($admin->school_id, fn () => \App\Models\BillingGroup::firstOrFail());
         $pay = "/admin/payments/groups/{$group->id}/proof";
         $stop = "/admin/payments/groups/{$group->id}/stop";
-        $data = fn () => ['quote' => 6000 * count($period->billingCycles()), 'proof' => UploadedFile::fake()->image('baru.png')];
+        $data = fn () => ['quote' => 6000 * $period->term()->months(), 'proof' => UploadedFile::fake()->image('baru.png')];
         $payment = fn () => TenantContext::runInSchoolScope($admin->school_id, fn () => SchoolPayment::where('status', 'pending')->firstOrFail());
         $verify = fn ($p) => $this->actingAs($super)->post("/super-admin/payments/{$p->id}/review",
             ['decision' => 'verified', 'version' => hash('sha256', $p->proof_path)]);
@@ -165,7 +166,7 @@ class SchoolPlansAndPaymentsTest extends TestCase
                 'work_start_time' => '08:00', 'work_end_time' => '16:00'];
         });
         $this->actingAs($admin)->post('/admin/placements', $payload)->assertSessionHasErrors('pkl_period_id');
-        $this->get('/admin/payments')->assertOk()->assertSee('Periode uji coba gratis');
+        $this->get('/admin/payments')->assertOk()->assertSee('uji coba gratis');
     }
 
     public function test_pro_reports_and_filtered_downloads_are_tenant_scoped(): void

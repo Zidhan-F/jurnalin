@@ -140,7 +140,7 @@ final class LearningController extends Controller
         $placement = Placement::query()->with(['company', 'pklPeriod', 'assessment'])->where('student_id', $student->id)->latest()->first();
         $events = collect();
         if ($placement) {
-            $events->push(['date' => $placement->pklPeriod->start_date, 'title' => 'Mulai PKL di '.$placement->company->name, 'kind' => 'milestone']);
+            $events->push(['date' => $placement->term()->start, 'title' => 'Mulai PKL di '.$placement->company->name, 'kind' => 'milestone']);
             $journals = Journal::query()->where('placement_id', $placement->id)->where('status', JournalStatus::Approved)->orderBy('journal_date')->get();
             foreach ([1, 10, 25, 50, 100] as $n) {
                 if ($journals->count() >= $n) {

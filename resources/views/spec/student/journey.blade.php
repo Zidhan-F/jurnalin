@@ -4,7 +4,7 @@
 <div class="page-head">
     <div>
         <h1>Kilas balik PKL</h1>
-        <p>Perjalanan PKL Anda dari data yang tercatat. Tanpa peringkat dan tanpa membandingkan dengan siswa lain. Tidak dibagikan otomatis.</p>
+        <p>Perjalanan PKL Anda. Hanya untuk Anda.</p>
     </div>
 </div>
 @if($placement === null)

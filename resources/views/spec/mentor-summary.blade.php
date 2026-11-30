@@ -4,7 +4,7 @@
 <div class="page-head">
     <div>
         <h1>Ringkasan pembimbing: {{ $placement->student->user->name }}</h1>
-        <p>Agenda bimbingan dari data tercatat. Ringkasan ini tidak menetapkan nilai, status kelulusan, atau tuduhan perilaku.</p>
+        <p>Bahan obrolan bimbingan dari data yang tercatat.</p>
     </div>
     <a href="{{ route('monitor.participant', $placement) }}" class="btn btn-outline btn-sm">Kembali ke halaman siswa</a>
 </div>

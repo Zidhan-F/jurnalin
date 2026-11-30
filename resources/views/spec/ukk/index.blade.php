@@ -2,9 +2,12 @@
 
 @section('content')
 <div class="page-head">
-    <div>
+    <div class="flex items-center gap-3">
+        <x-role-character role="examiner" />
+        <div>
         <h1>Uji Kompetensi Keahlian (UKK)</h1>
-        <p>Atur sesi UKK per konsentrasi, pilih peserta dari data siswa, undang penguji eksternal tanpa akun, lalu rekap, finalkan, dan terbitkan surat keterangan ber-QR. Bukan sertifikat kompetensi BNSP/LSP.</p>
+        <p>Atur sesi UKK, penguji, nilai, dan surat hasil ber-QR.</p>
+        </div>
     </div>
 </div>
 <div class="split">

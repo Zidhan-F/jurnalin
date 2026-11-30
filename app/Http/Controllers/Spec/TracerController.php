@@ -90,13 +90,13 @@ final class TracerController extends Controller
 
         return response()->streamDownload(function () use ($rows, $statuses, $campaign): void {
             $out = fopen('php://output', 'w');
-            fputcsv($out, ['Rekap internal tracer (bukan data resmi pemerintah)', $campaign->name, 'cut-off '.now()->format('Y-m-d')]);
-            fputcsv($out, ['Program keahlian', 'Responden', ...array_values($statuses)]);
+            \App\Support\CsvSafe::put($out, ['Rekap internal tracer (bukan data resmi pemerintah)', $campaign->name, 'cut-off '.now()->format('Y-m-d')]);
+            \App\Support\CsvSafe::put($out, ['Program keahlian', 'Responden', ...array_values($statuses)]);
             foreach ($rows as $major => $g) {
                 if ($g->count() < self::MIN_GROUP) {
                     continue;
                 }
-                fputcsv($out, [$major, $g->count(), ...array_map(fn ($k) => $g->filter(fn ($r) => in_array($k, $r->statuses ?? [], true))->count(), array_keys($statuses))]);
+                \App\Support\CsvSafe::put($out, [$major, $g->count(), ...array_map(fn ($k) => $g->filter(fn ($r) => in_array($k, $r->statuses ?? [], true))->count(), array_keys($statuses))]);
             }
             fclose($out);
         }, 'rekap-tracer-'.Str::slug($campaign->name).'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);

@@ -4,7 +4,7 @@
 <div class="page-head">
     <div>
         <h1>Privasi saya</h1>
-        <p>Data apa yang dipakai, untuk apa, dan bagaimana meminta salinan, koreksi, atau penghapusan. Sekolah adalah pengendali data; Jurnalin pemroses data (UU No. 27 Tahun 2022).</p>
+        <p>Data apa yang dipakai dan cara meminta salinan atau penghapusan.</p>
     </div>
 </div>
 

@@ -4,7 +4,7 @@
 <div class="page-head">
     <div>
         <h1>Operasional platform</h1>
-        <p>Kesehatan layanan dan metrik agregat 7 hari terakhir. Halaman ini sengaja tidak menampilkan isi jurnal atau data pribadi siswa.</p>
+        <p>Kesehatan layanan 7 hari terakhir, tanpa data pribadi.</p>
     </div>
 </div>
 

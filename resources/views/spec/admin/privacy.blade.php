@@ -4,7 +4,7 @@
 <div class="page-head">
     <div>
         <h1>Privasi & kepatuhan UU PDP</h1>
-        <p>Perjanjian pemrosesan data, persetujuan wali sebelum lokasi dan swafoto aktif, masa simpan, dan permintaan subjek data. Kebijakan final tetap perlu ditinjau penasihat hukum sekolah.</p>
+        <p>Persetujuan data, izin wali, dan masa simpan.</p>
     </div>
 </div>
 

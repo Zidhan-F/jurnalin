@@ -4,7 +4,7 @@
 <div class="page-head">
     <div>
         <h1>Pemantauan pintar</h1>
-        <p>Siswa yang mungkin perlu ditindaklanjuti: presensi kosong berturut-turut, presensi bertanda, review menumpuk, permintaan bantuan, atau target lewat tenggat. Izin dan libur sudah dikecualikan. Ini sinyal untuk dicek, bukan label untuk siswa.</p>
+        <p>Siswa yang perlu dicek: absen kosong, jurnal menumpuk, atau minta bantuan.</p>
     </div>
 </div>
 @forelse($alerts as $a)

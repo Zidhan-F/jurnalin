@@ -187,9 +187,9 @@ final class UkkController extends Controller
 
         return response()->streamDownload(function () use ($session): void {
             $out = fopen('php://output', 'w');
-            fputcsv($out, ['No. peserta', 'Nama', 'NISN', 'Nilai akhir', 'Predikat']);
+            \App\Support\CsvSafe::put($out, ['No. peserta', 'Nama', 'NISN', 'Nilai akhir', 'Predikat']);
             foreach ($session->participants as $p) {
-                fputcsv($out, [$p->participant_number, $p->student->user->name, $p->student->nisn, $p->final_score, $p->predicate]);
+                \App\Support\CsvSafe::put($out, [$p->participant_number, $p->student->user->name, $p->student->nisn, $p->final_score, $p->predicate]);
             }
             fclose($out);
         }, 'rekap-ukk-'.Str::slug($session->name).'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);

@@ -55,19 +55,6 @@ function harmonizeColors(body) {
 }
 
 const specs = {
-    superadmin: {
-        icon: 'gear',
-        render: (body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="128" height="128" fill="none">
-<circle cx="32" cy="32" r="30" fill="${PALETTE.stone}" stroke="${PALETTE.border}" stroke-width="1.5"/>
-<circle cx="32" cy="32" r="23" fill="${PALETTE.stoneDeep}" opacity="0.6"/>
-<g transform="translate(8 8) scale(1.5)">${body}</g>
-<circle cx="32" cy="32" r="7.5" fill="${PALETTE.gold}" stroke="${PALETTE.paper}" stroke-width="2"/>
-<g transform="translate(36 35)">
-    <path d="M11 2 L20 5.5 V12.5 C20 18.2 16.2 22.8 11 24.5 C5.8 22.8 2 18.2 2 12.5 V5.5 L11 2 Z" fill="${PALETTE.emerald}" stroke="${PALETTE.paper}" stroke-width="2" stroke-linejoin="round"/>
-    <path d="M7.5 13 L10 15.5 L15 10.5" stroke="${PALETTE.paper}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-</g>
-</svg>\n`,
-    },
     partnership: {
         icon: 'handshake',
         render: (body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="128" height="128" fill="none">
@@ -114,22 +101,6 @@ const specs = {
 <path d="M41.5 46 L44.5 49 L50.5 43" stroke="${PALETTE.paper}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>\n`,
     },
-    'industry-worker': {
-        icon: 'factory-worker-medium',
-        render: (body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="128" height="128" fill="none">
-<circle cx="32" cy="32" r="30" fill="${PALETTE.stone}" stroke="${PALETTE.border}" stroke-width="1.5"/>
-<circle cx="32" cy="34" r="23" fill="${PALETTE.stoneDeep}" opacity="0.55"/>
-<g transform="translate(8 7) scale(1.5)">${body}</g>
-</svg>\n`,
-    },
-    cook: {
-        icon: 'cook-medium',
-        render: (body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="128" height="128" fill="none">
-<circle cx="32" cy="32" r="30" fill="${PALETTE.stone}" stroke="${PALETTE.border}" stroke-width="1.5"/>
-<circle cx="32" cy="34" r="23" fill="${PALETTE.stoneDeep}" opacity="0.55"/>
-<g transform="translate(8 7) scale(1.5)">${body}</g>
-</svg>\n`,
-    },
 };
 
 mkdirSync(outDir, { recursive: true });
@@ -145,11 +116,7 @@ for (const [file, spec] of Object.entries(specs)) {
 }
 
 // Paket iconify tidak menyertakan berkas LICENSE; teks MIT berikut dari repositori microsoft/fluentui-emoji.
-writeFileSync(new URL('LICENSE.txt', outDir), `Karakter kartun (student-*, teacher, admin, mentor, intern_teacher, examiner, alumni, mascot-*):
-kepala Avataaars karya Pablo Stanley (https://avataaars.com/), lisensi: bebas untuk penggunaan pribadi dan komersial,
-dibuat lewat DiceBear (https://www.dicebear.com/, kode MIT). Badan maskot dan atribut peran digambar khusus untuk Jurnalin.
-
-Ikon pendukung (superadmin, partnership, chart, journal, calendar, industry-worker, cook):
+writeFileSync(new URL('LICENSE.txt', outDir), `Ikon pendukung (partnership, chart, journal, calendar):
 Microsoft Fluent Emoji (gaya flat), https://github.com/microsoft/fluentui-emoji, diselaraskan dengan palet Jurnalin.
 
 MIT License

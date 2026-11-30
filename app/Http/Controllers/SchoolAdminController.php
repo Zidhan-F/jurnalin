@@ -135,7 +135,9 @@ final class SchoolAdminController extends Controller
             'industry_percentage' => ['required', 'integer', 'min:10', 'max:90'],
             'school_percentage' => ['required', 'integer', 'min:5', 'max:80'],
             'attendance_percentage' => ['required', 'integer', 'min:0', 'max:50'],
+            'copy_from' => ['nullable', 'uuid'],
         ]);
+        $source = ! empty($validated['copy_from']) ? PklPeriod::query()->find($validated['copy_from']) : null;
 
         $periodDays = (int) Carbon::parse($validated['start_date'])->diffInDays(Carbon::parse($validated['end_date'])) + 1;
         if ((int) $validated['min_required_days'] > $periodDays) {
@@ -144,7 +146,8 @@ final class SchoolAdminController extends Controller
             ]);
         }
 
-        $template = $request->input('template_kind', 'tp') === 'classic' ? AssessmentRubric::defaultTemplate() : AssessmentRubric::tpTemplate();
+        $template = $source?->assessment_template
+            ?? ($request->input('template_kind', 'tp') === 'classic' ? AssessmentRubric::defaultTemplate() : AssessmentRubric::tpTemplate());
         $template['weights'] = [
             'industry_percentage' => (int) $validated['industry_percentage'],
             'school_percentage' => (int) $validated['school_percentage'],
@@ -157,7 +160,7 @@ final class SchoolAdminController extends Controller
             return back()->withInput()->withErrors(['industry_percentage' => $e->getMessage()]);
         }
 
-        PklPeriod::query()->create([
+        $period = PklPeriod::query()->create([
             'name' => $validated['name'],
             'academic_year' => $validated['academic_year'],
             'start_date' => $validated['start_date'],
@@ -167,7 +170,14 @@ final class SchoolAdminController extends Controller
             'is_active' => true,
             'status' => 'active',
             'require_location' => $request->boolean('require_location', true),
-        ]);
+        ] + ($source ? $source->only(['work_days', 'late_tolerance_minutes', 'require_selfie', 'backdate_days']) : []));
+
+        if ($source) {
+            $copied = \App\Support\PeriodCopier::copy($source, $period);
+
+            return redirect()->route('admin.periods.show', $period)->with('status',
+                "Periode \"{$validated['name']}\" dibuat dari {$source->name}: {$copied['terms']} jangka waktu, {$copied['classes']} kelas, {$copied['groups']} grup. Tinggal masukkan siswanya.");
+        }
 
         return back()->with('status', "Periode PKL \"{$validated['name']}\" berhasil dibuat.");
     }
@@ -418,9 +428,9 @@ final class SchoolAdminController extends Controller
             $csv = fopen('php://temp', 'r+');
             $records = $rows->map(fn ($m) => $m->toArray())->all();
             if ($records !== []) {
-                fputcsv($csv, array_keys($records[0]));
+                \App\Support\CsvSafe::put($csv, array_keys($records[0]));
                 foreach ($records as $record) {
-                    fputcsv($csv, array_map(fn ($v) => is_array($v) ? json_encode($v, JSON_UNESCAPED_UNICODE) : $v, $record));
+                    \App\Support\CsvSafe::put($csv, array_map(fn ($v) => is_array($v) ? json_encode($v, JSON_UNESCAPED_UNICODE) : $v, $record));
                 }
             }
             rewind($csv);

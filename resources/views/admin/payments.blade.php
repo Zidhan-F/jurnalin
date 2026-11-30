@@ -3,105 +3,102 @@
 @section('content')
 @php
     $rupiah = fn ($amount) => 'Rp'.number_format($amount, 0, ',', '.');
+    $day = fn ($date) => \Carbon\Carbon::parse($date)->translatedFormat('j M Y');
+    $badge = ['Belum aktif' => ['Belum dibayar', 'badge-warn'], 'Terjadwal' => ['Terjadwal', 'badge-navy'], 'Aktif' => ['Aktif', 'badge-ok'],
+        'Khusus jurnal' => ['Bulan gratis', 'badge-ok'], 'Akses berakhir' => ['Selesai', ''], 'Dinonaktifkan' => ['Dinonaktifkan', '']];
 @endphp
-<div class="mx-auto max-w-4xl space-y-8">
-    <header class="school-page-heading">
-        <h1>Pembayaran</h1>
-        <p>Kelola akses dan tagihan Jurnalin untuk periode PKL sekolah Anda.</p>
-    </header>
-    @include('admin.plan-box')
-    @if($periods->isEmpty())
-        <p>Buat periode PKL dan penempatan siswa terlebih dahulu. <a href="{{ route('admin.periods') }}" class="document-link">Atur periode</a></p>
-    @else
-        <div class="period-summary">
-        <div>
-        <form method="GET" class="flex flex-wrap items-end gap-3">
-            <label class="grid gap-1 font-semibold">Periode PKL
-                <select name="period" class="min-h-12 max-w-full rounded-md border border-field bg-paper px-3">
+<div class="mx-auto max-w-3xl stack">
+    <header class="stack-sm">
+        <h1 class="text-2xl font-bold text-ink">Pembayaran</h1>
+        @if($periods->isNotEmpty())
+            <form method="GET" class="flex flex-wrap items-center gap-2">
+                <label class="sr-only" for="pay-period">Periode</label>
+                <select id="pay-period" name="period" class="field max-w-full w-auto" onchange="this.form.submit()">
                     @foreach($periods as $item)<option value="{{ $item->id }}" @selected($period->is($item))>{{ $item->name }}</option>@endforeach
                 </select>
-            </label>
-            @if($periods->count() > 1)<button class="document-link min-h-12">Lihat periode</button>@endif
-        </form>
-        <p class="mt-2 text-sm text-muted">{{ $period->start_date->format('d/m/Y') }} sampai {{ $period->end_date->format('d/m/Y') }}</p>
-        </div>
-        <dl class="period-facts">
+                <noscript><button class="btn btn-outline btn-sm">Lihat</button></noscript>
+            </form>
+        @endif
+    </header>
+
+    @if($periods->isEmpty())
+        <div class="empty">Belum ada periode PKL. <a href="{{ route('admin.periods') }}" class="link">Buat periode</a></div>
+    @else
+        <section class="stack-sm" aria-labelledby="tagihan">
+            <h2 id="tagihan" class="section-title">Tagihan</h2>
             @if($school->plan()->price() === 0)
-                <div><dt>Paket sekolah</dt><dd>{{ $school->plan()->label() }}</dd></div>
+                <p class="callout">Sekolah masih uji coba gratis (maksimal 35 siswa). Tidak ada tagihan.</p>
             @else
-                <div><dt>Reguler</dt><dd>{{ \App\Enums\SchoolPlan::Regular->formattedPrice() }} <span class="font-normal text-muted">/siswa/bulan</span></dd></div>
-                <div><dt>Pro</dt><dd>{{ \App\Enums\SchoolPlan::Pro->formattedPrice() }} <span class="font-normal text-muted">/siswa/bulan</span></dd></div>
+                <p class="hint">Bayar sesuai lama PKL, lalu gratis 1 bulan untuk menyelesaikan jurnal. Lama PKL diatur di <a class="link" href="{{ route('admin.periods.show', ['period' => $period, 'tab' => 'jangka']) }}">halaman periode</a>.</p>
             @endif
-        </dl>
-        </div>
-        <section class="space-y-4" aria-labelledby="tagihan-periode">
-            <h2 id="tagihan-periode" class="text-xl font-bold">Tagihan periode</h2>
-            @if($school->plan()->price() === 0)
-                <p>Periode uji coba gratis untuk maksimal 35 siswa. Untuk mengaktifkan kembali periode yang telah dinonaktifkan, hubungi admin Jurnalin untuk memilih paket berbayar.</p>
-            @else
-                <p class="text-muted">Sekolah membayar {{ $months }} bulan di awal untuk periode ini. Setelah periode berbayar selesai, sekolah mendapat tambahan satu bulan gratis dengan seluruh fitur tetap aktif penuh.</p>
-                <details class="billing-help"><summary>Cara menghitung biaya dan tanggal aktif</summary>
-                    <p>Total biaya adalah jumlah siswa dalam periode × tarif paket × jumlah bulan. Sisa bulan dibulatkan ke atas. Akses penuh dimulai setelah admin Jurnalin memverifikasi pembayaran, atau pada tanggal mulai PKL jika periode belum dimulai.</p>
-                </details>
-            @endif
+
             @forelse($groups as $group)
                 @php
                     $pending = $payments->where('billing_group_id', $group->id)->firstWhere('status', 'pending');
                     $label = $group->statusLabel($today);
-                    $total = $months * $group->members_count * $school->plan()->price();
+                    [$shown, $tone] = $badge[$label] ?? [$label, ''];
+                    $term = $group->term();
+                    $rowMonths = $term->months();
+                    $total = $rowMonths * $group->members_count * $school->plan()->price();
+                    $canPay = ! $pending && $total > 0 && ! in_array($label, ['Aktif', 'Terjadwal']);
                 @endphp
-                <article class="space-y-3 rounded-lg border border-border bg-paper p-5">
-                    <div class="flex flex-wrap items-baseline justify-between gap-2">
-                        <h3 class="text-lg font-bold">{{ $group->name }}</h3>
-                        <p class="font-semibold">{{ $label }}{{ $pending ? ' · Menunggu verifikasi' : '' }}</p>
+                <article class="card stack-sm">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h3 class="text-lg font-bold">PKL {{ $term->durationLabel() }} <span class="font-normal text-muted text-base">· {{ $group->members_count }} siswa</span></h3>
+                        <span class="badge {{ $pending ? 'badge-navy' : $tone }}">{{ $pending ? 'Sedang diperiksa' : $shown }}</span>
                     </div>
-                    <p>{{ $group->members_count }} siswa
-                        @if($group->starts_on && ! $group->stopped)
-                            · Periode berbayar {{ \Carbon\Carbon::parse($group->starts_on)->format('d/m/Y') }} sampai {{ \Carbon\Carbon::parse($group->paid_until)->format('d/m/Y') }}.
-                            Bulan tambahan gratis sampai {{ \Carbon\Carbon::parse($group->journal_until)->format('d/m/Y') }}.
-                        @endif
-                    </p>
-                    @if($pending)
-                        <p class="text-muted">Bukti sudah diterima. Admin Jurnalin akan memeriksanya. Hasilnya akan tampil di riwayat pembayaran.</p>
+                    <p class="hint">{{ $day($term->start) }} s.d. {{ $day($term->end) }}</p>
+
+                    @if($group->starts_on && ! $group->stopped)
+                        <p class="text-sm">Aktif sampai {{ $day($group->paid_until) }}, gratis sampai {{ $day($group->journal_until) }}.</p>
                     @endif
-                    @if(! $pending && $total > 0 && ! in_array($label, ['Aktif','Terjadwal']))
-                        <div class="rounded-md bg-stone p-4">
-                            <p>{{ $group->members_count }} siswa × {{ $rupiah($school->plan()->price()) }} × {{ $months }} bulan</p>
-                            <p class="text-lg font-bold tabular-nums">Total {{ $rupiah($total) }}</p>
+                    @if($pending)
+                        <p class="text-sm">Bukti sudah dikirim. Kami kabari setelah diperiksa.</p>
+                    @endif
+
+                    @if($canPay)
+                        <div class="rounded-lg bg-stone p-4">
+                            <p class="text-2xl font-bold tabular-nums">{{ $rupiah($total) }}</p>
+                            <p class="text-sm tabular-nums">{{ $group->members_count }} siswa × {{ $rupiah($school->plan()->price()) }} × {{ $rowMonths }} bulan</p>
+                            <p class="hint">Plus gratis 1 bulan sampai {{ $day($term->freeMonthEnd()) }}.</p>
                         </div>
-                        <p class="whitespace-pre-line">{{ config('jurnalin.payment_instructions') ?: 'Gunakan rekening yang diberikan langsung oleh admin Jurnalin kepada sekolah.' }}</p>
-                        <form method="POST" enctype="multipart/form-data" action="{{ route('admin.payments.submit', $group) }}" class="grid justify-items-start gap-3">
+                        <form method="POST" enctype="multipart/form-data" action="{{ route('admin.payments.submit', $group) }}" class="stack-sm">
                             @csrf
                             <input type="hidden" name="quote" value="{{ $total }}">
-                            <label class="grid max-w-full gap-1">Bukti transfer untuk {{ $group->name }} (PDF, JPG, atau PNG, maksimal 4 MB)
-                                <input class="min-h-12 max-w-full" type="file" name="proof" accept="application/pdf,image/jpeg,image/png" required>
-                            </label>
-                            <button class="primary-link min-h-12">Kirim bukti pembayaran</button>
+                            <p class="text-sm whitespace-pre-line">{{ config('jurnalin.payment_instructions') ?: 'Transfer ke rekening yang diberikan admin Jurnalin, lalu kirim buktinya di sini.' }}</p>
+                            <label class="label" for="proof-{{ $group->id }}">Bukti transfer <span class="font-normal text-muted">(foto atau PDF, maks. 4 MB)</span></label>
+                            <input id="proof-{{ $group->id }}" class="field" type="file" name="proof" accept="application/pdf,image/jpeg,image/png" required>
+                            @error('proof')<p class="field-error">{{ $message }}</p>@enderror
+                            @error('quote')<p class="field-error">{{ $message }}</p>@enderror
+                            <button class="btn btn-primary self-start">Kirim bukti</button>
                         </form>
                     @endif
-                    @if($pending || in_array($label, ['Aktif','Terjadwal','Bulan tambahan gratis','Khusus jurnal']))
+
+                    @if($pending || in_array($label, ['Aktif', 'Terjadwal', 'Khusus jurnal']))
                         @include('admin.group-stop', ['target' => $group, 'stopUrl' => route('admin.payments.groups.stop', $group)])
                     @endif
                 </article>
             @empty
-                <p class="text-muted">Belum ada siswa dengan penempatan pada periode ini. Siapkan penempatan siswa terlebih dahulu.</p>
-                <a class="document-link" href="{{ route('admin.placements') }}">Atur penempatan siswa</a>
+                <div class="empty">Belum ada siswa di periode ini. <a class="link" href="{{ route('admin.periods.show', $period) }}">Susun PKL</a></div>
             @endforelse
         </section>
+
         @if($payments->isNotEmpty())
-            <section aria-labelledby="riwayat" class="space-y-3">
-                <h2 id="riwayat" class="text-xl font-bold">Riwayat pembayaran</h2>
-                <ul class="divide-y divide-border">@foreach($payments as $payment)
-                    <li class="py-3">
+            <details class="card">
+                <summary class="font-semibold min-h-11 flex items-center">Riwayat pembayaran ({{ $payments->count() }})</summary>
+                <ul class="divide-y divide-rule mt-2">@foreach($payments as $payment)
+                    <li class="py-3 text-sm">
                         <p class="font-semibold">{{ $payment->title() }} · {{ $rupiah($payment->amount()) }}</p>
-                        <p>{{ $payment->created_at->format('d/m/Y') }} · {{ $payment->statusLabel() }}</p>
+                        <p class="hint">{{ $day($payment->created_at) }} · {{ $payment->statusLabel() }}</p>
                         @if($payment->review_note)<p>{{ $payment->review_note }}</p>@endif
-                        <a class="document-link" href="{{ route('admin.payments.proof', $payment) }}">Unduh bukti {{ $payment->title() }}</a>
+                        <a class="link" href="{{ route('admin.payments.proof', $payment) }}">Unduh bukti</a>
                     </li>
                 @endforeach</ul>
-            </section>
+            </details>
         @endif
     @endif
+
+    @include('admin.plan-box')
     @include('admin.group-stop', ['target' => null, 'stopUrl' => route('admin.payments.stop-school')])
 </div>
 @endsection

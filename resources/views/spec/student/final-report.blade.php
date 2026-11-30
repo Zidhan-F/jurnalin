@@ -4,7 +4,7 @@
 <div class="page-head">
     <div>
         <h1>Draf laporan akhir</h1>
-        <p>Disusun dari jurnal yang sudah disetujui, Bukti Kerja, dan TP terverifikasi. Bagian bertanda [Lengkapi] wajib Anda tulis sendiri. Sesuaikan dengan format sekolah sebelum dikumpulkan.</p>
+        <p>Disusun dari jurnal yang disetujui. Lengkapi bagian bertanda [Lengkapi].</p>
     </div>
 </div>
 @if(! $enabled)

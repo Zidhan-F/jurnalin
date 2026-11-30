@@ -4,7 +4,7 @@
 <div class="page-head">
     <div>
         <h1>Peta DUDI lintas sekolah</h1>
-        <p>Agregat anonim dari sekolah yang ikut serta: bidang, kota, jumlah sekolah dan peserta yang pernah diterima. Tidak ada kontak PIC, dokumen MoU, nama siswa, atau data privat sekolah. Mitra yang baru dipakai kurang dari {{ \App\Http\Controllers\Spec\HubinController::DUDI_MIN_SCHOOLS }} sekolah disembunyikan; ringkasan ulasan baru tampil bila ada minimal {{ \App\Http\Controllers\Spec\HubinController::DUDI_MIN_REVIEWS }} respons.</p>
+        <p>Ringkasan anonim tempat PKL dari sekolah lain. Tanpa kontak atau nama siswa.</p>
     </div>
     <form method="POST" action="{{ route('admin.dudi-map.toggle') }}">@csrf<button class="btn {{ $school->peta_dudi_opt_in ? 'btn-danger' : 'btn-primary' }} btn-sm">{{ $school->peta_dudi_opt_in ? 'Keluar dari Peta DUDI' : 'Ikut serta (opt-in)' }}</button></form>
 </div>

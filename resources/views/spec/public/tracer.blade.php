@@ -5,6 +5,7 @@
 @section('content')
 @php $a = $r->answers ?? []; $submitted = in_array($r->status, ['submitted', 'corrected'], true); @endphp
 <div class="mentor-intro">
+    <x-role-character role="alumni" class="mb-2" />
     <p class="hint">{{ $r->school->name }} · {{ $r->campaign->name }}</p>
     <h1>Halo, {{ $r->student->user->name }}</h1>
     <p class="hint">{{ $r->campaign->intro ?: 'Survei ini membantu sekolah memperbaiki PKL dan pembelajaran.' }} Jawaban Anda hanya untuk analisis internal sekolah, tidak dipakai untuk pemasaran atau rekrutmen, dan bukan laporan resmi pemerintah.</p>

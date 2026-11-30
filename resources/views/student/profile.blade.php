@@ -29,7 +29,7 @@
                 <div class="rounded-lg bg-stone border border-border p-3">
                     <div class="text-xs text-muted">Kehadiran Terhitung</div>
                     <div class="text-lg font-bold tabular-nums text-ink mt-0.5">
-                        {{ $attendedCount }} / {{ $placement->pklPeriod->min_required_days }} hari
+                        {{ $attendedCount }} / {{ $placement->requiredDays() }} hari
                     </div>
                 </div>
                 <div class="rounded-lg bg-stone border border-border p-3">

@@ -11,7 +11,8 @@
         "bacon/bacon-qr-code": "^3.0",
         "barryvdh/laravel-dompdf": "*",
         "laravel/framework": "^13.17",
-        "laravel/tinker": "^3.0"
+        "laravel/tinker": "^3.0",
+        "minishlink/web-push": "^11.0"
     },
     "require-dev": {
         "laravel/pail": "^1.2.5",

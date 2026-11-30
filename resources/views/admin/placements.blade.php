@@ -5,7 +5,7 @@
     <div class="lg:col-span-5 rounded-xl border border-border bg-stone p-6 space-y-4">
         <div>
             <h1 class="text-xl font-bold text-ink">Tempatkan siswa PKL</h1>
-            <p class="text-sm text-muted mt-1">Pilih tempat kerja dan guru pembimbing untuk satu siswa. Setiap siswa memiliki satu penempatan aktif per periode.</p>
+            <p class="text-sm text-muted mt-1">Atur tempat PKL dan guru untuk satu siswa.</p>
         </div>
 
         @if($periods->isEmpty() || $students->isEmpty() || $companies->isEmpty() || $teachers->isEmpty())

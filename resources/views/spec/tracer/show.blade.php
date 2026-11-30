@@ -4,7 +4,7 @@
 <div class="page-head">
     <div>
         <h1>{{ $campaign->name }}</h1>
-        <p>Angkatan {{ $campaign->cohort_year }}. Data per {{ now()->format('d/m/Y') }}. Status dapat tumpang tindih (misalnya bekerja sambil kuliah). Nonresponden tidak dianggap penganggur.</p>
+        <p>Angkatan {{ $campaign->cohort_year }} · data per {{ now()->format('d/m/Y') }}.</p>
     </div>
     <a class="btn btn-outline btn-sm" href="{{ route('admin.tracer.csv', $campaign) }}">Ekspor rekap internal CSV</a>
 </div>

@@ -4,7 +4,7 @@
 <div class="page-head">
     <div>
         <h1>Magang Guru Industri</h1>
-        <p>Program magang untuk guru dengan akun yang sama. Jurnal guru ditinjau guru lain, dievaluasi pembimbing industri lewat tautan khusus, dan berakhir dengan laporan serta Rencana Penerapan. Setiap magang tercatat di linimasa mitra.</p>
+        <p>Magang guru di industri: jurnal, evaluasi, dan laporan.</p>
     </div>
     <a href="{{ route('mentor-access.index') }}" class="btn btn-outline btn-sm">Tautan evaluasi pembimbing</a>
 </div>

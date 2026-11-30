@@ -304,9 +304,9 @@ final class HubinController extends Controller
 
         return response()->streamDownload(function () use ($rows, $year): void {
             $out = fopen('php://output', 'w');
-            fputcsv($out, ['Tahun ajaran', 'Mitra', 'Status', 'Siswa PKL', 'Magang guru', 'Kunjungan', 'Dokumen aktif', 'Sesi UKK']);
+            \App\Support\CsvSafe::put($out, ['Tahun ajaran', 'Mitra', 'Status', 'Siswa PKL', 'Magang guru', 'Kunjungan', 'Dokumen aktif', 'Sesi UKK']);
             foreach ($rows as $r) {
-                fputcsv($out, [$year, $r['company']->name, $r['company']->partnershipLabel(), $r['placements'], $r['internships'], $r['visits'], $r['agreements'], $r['ukk']]);
+                \App\Support\CsvSafe::put($out, [$year, $r['company']->name, $r['company']->partnershipLabel(), $r['placements'], $r['internships'], $r['visits'], $r['agreements'], $r['ukk']]);
             }
             fclose($out);
         }, 'realisasi-kemitraan-'.Str::slug($year).'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);

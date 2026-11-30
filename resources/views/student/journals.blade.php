@@ -24,9 +24,11 @@
 @else
     @php
         $draftKey = 'jurnalin-draft-'.$placement->id.'-'.($editingJournal?->id ?? 'baru');
+        // Datang dari absen pulang: lama kerja (menit) dihitung dari jam masuk sampai pulang.
+        $fromCheckout = filter_var(request('durasi'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 30, 'max_range' => 960]]) ?: null;
         $initial = [
             'journal_date' => old('journal_date', $editingJournal?->journal_date->toDateString() ?? $todayDate),
-            'duration_minutes' => (string) old('duration_minutes', $editingJournal?->duration_minutes ?? 480),
+            'duration_minutes' => (string) old('duration_minutes', $editingJournal?->duration_minutes ?? $fromCheckout ?? 480),
             'work_unit' => old('work_unit', $editingJournal?->work_unit ?? $placement->department_divisi),
             'activity_title' => old('activity_title', $editingJournal?->activity_title),
             'activity_description' => old('activity_description', $editingJournal?->activity_description),
@@ -44,7 +46,6 @@
             key: @js($draftKey),
             savedAt: '',
             restored: false,
-            preview: false,
             online: navigator.onLine,
             compressing: false,
             photos: [],
@@ -72,7 +73,7 @@
                     const raw = localStorage.getItem(this.key);
                     if (raw && ! @js((bool) old('activity_title'))) {
                         const d = JSON.parse(raw);
-                        if (d.f && (d.f.activity_title || d.f.activity_description)) { this.f = { ...this.f, ...d.f }; this.restored = true; this.savedAt = d.at; }
+                        if (d.f && (d.f.activity_title || d.f.activity_description)) { this.f = { ...this.f, ...d.f, ...(@js($fromCheckout) ? { duration_minutes: @js((string) $fromCheckout) } : {}) }; this.restored = true; this.savedAt = d.at; }
                     }
                 } catch (e) {}
                 this.$watch('f', () => this.save(), { deep: true });
@@ -105,25 +106,32 @@
                 finally { this.compressing = false; e.target.value = ''; }
             },
             submitGuard(e) {
-                if (! this.online) { e.preventDefault(); this.save(); alert('Anda sedang offline. Draf tersimpan di perangkat ini. Kirim lagi setelah koneksi kembali.'); return; }
+                // Saat offline, kiriman masuk kotak keluar (app.js) dan terkirim otomatis saat sinyal kembali.
+                if (! this.online) { this.save(); return; }
                 this.clearDraft();
             }
         }">
         <div class="flex items-center justify-between gap-2">
-            <h1 class="text-lg font-bold text-ink">{{ $editingJournal ? 'Perbaiki Jurnal Kegiatan' : 'Tulis Jurnal Kegiatan' }}</h1>
+            <h1 class="text-lg font-bold text-ink">{{ $editingJournal ? 'Perbaiki Jurnal Kegiatan' : 'Jurnal hari ini' }}</h1>
             @if($editingJournal)<a href="/student/journals" class="link text-sm">Batal edit</a>@endif
         </div>
         @if($editingJournal?->teacher_feedback)
             <p class="callout callout-warn"><strong>Catatan guru:</strong> {{ $editingJournal->teacher_feedback }}</p>
         @endif
-        @if($reviewNotice)<p class="callout">{{ $reviewNotice }}</p>@endif
-        <p role="status" class="hint" x-text="online ? (savedAt ? 'Draf tersimpan otomatis di perangkat pukul ' + savedAt + (restored ? ' (draf terakhir dipulihkan)' : '') : 'Draf tersimpan otomatis di perangkat saat Anda mengetik.') : 'Offline: draf tetap tersimpan di perangkat. Kirim setelah koneksi kembali.'"></p>
+        @if($reviewNotice)<p class="hint">{{ $reviewNotice }}</p>@endif
+        @if(! $editingJournal && $fromCheckout)
+            <div class="callout flex flex-wrap items-center justify-between gap-2">
+                <span>Lama kerja hari ini sudah terisi dari jam absen.</span>
+                <a href="{{ route('student.home') }}" class="btn btn-outline btn-sm">Isi nanti</a>
+            </div>
+        @endif
+        <p role="status" class="hint" x-text="online ? (savedAt ? 'Tersimpan otomatis ' + savedAt : 'Tersimpan otomatis saat mengetik.') : 'Offline. Tekan Kirim, jurnal terkirim otomatis saat ada sinyal.'"></p>
 
         <details class="card">
-            <summary class="font-semibold min-h-11 flex items-center">Isi cepat dari template atau aktivitas terakhir</summary>
-            <p class="hint mt-1">Contoh kalimat ini hanya bantuan. Sesuaikan isinya dengan yang benar-benar Anda kerjakan hari ini.</p>
+            <summary class="font-semibold min-h-11 flex items-center">Pakai contoh atau kegiatan kemarin</summary>
+            <p class="hint mt-1">Sesuaikan dengan yang Anda kerjakan hari ini.</p>
             @if($recent)
-                <h2 class="label mt-3">Aktivitas terakhir saya</h2>
+                <h2 class="label mt-3">Kegiatan terakhir</h2>
                 <div class="grid gap-2">
                     @foreach($recent as $r)
                         <button type="button" class="btn btn-outline btn-sm justify-start text-left" @click='useTemplate(@json($r))'>{{ $r['title'] }}</button>
@@ -140,7 +148,7 @@
             @endforeach
         </details>
 
-        <form method="POST" action="/student/journals" enctype="multipart/form-data" class="stack-sm" @submit="submitGuard($event)">
+        <form method="POST" action="/student/journals" enctype="multipart/form-data" class="stack-sm" data-outbox="Jurnal" @submit="submitGuard($event)" @outbox-queued="clearDraft()">
             @csrf
             <input type="hidden" name="placement_id" value="{{ $placement->id }}">
             <input type="hidden" name="template_key" :value="f.template_key">
@@ -152,26 +160,26 @@
                     <input id="journal_date" name="journal_date" type="date" required min="{{ $editingJournal ? '' : $earliestDate }}" max="{{ $todayDate }}" x-model="f.journal_date" class="field tabular-nums">
                 </div>
                 <div>
-                    <label class="label" for="duration_minutes">Durasi (menit)</label>
-                    <input id="duration_minutes" name="duration_minutes" type="number" min="30" max="960" required x-model="f.duration_minutes" class="field tabular-nums">
+                    <label class="label" for="work_unit">Divisi</label>
+                    <input id="work_unit" name="work_unit" type="text" required x-model="f.work_unit" :placeholder="examples[defaultExample].work_unit" class="field">
                 </div>
             </div>
             <div>
-                <label class="label" for="work_unit">Unit kerja / divisi hari ini</label>
-                <input id="work_unit" name="work_unit" type="text" required x-model="f.work_unit" :placeholder="'Contoh: ' + examples[defaultExample].work_unit" class="field">
-            </div>
-            <div>
-                <label class="label" for="activity_title">Judul aktivitas utama</label>
+                <label class="label" for="activity_title">Kegiatan utama</label>
                 <input id="activity_title" name="activity_title" type="text" required x-model="f.activity_title" :placeholder="'Contoh: ' + ex.title" class="field">
             </div>
             <div>
-                <label class="label" for="activity_description">Kegiatan & hasil</label>
+                <div class="flex items-center justify-between gap-2" x-data="dictation" @dictated="f.activity_description = (f.activity_description ? f.activity_description.trim() + ' ' : '') + $event.detail">
+                    <label class="label" for="activity_description">Apa yang dikerjakan dan hasilnya</label>
+                    <button type="button" x-show="supported" x-cloak @click="toggle()" :aria-pressed="listening" class="btn btn-outline btn-sm"
+                        x-text="listening ? 'Berhenti merekam' : 'Isi dengan suara'"></button>
+                </div>
                 <textarea id="activity_description" name="activity_description" rows="4" required minlength="15" x-model="f.activity_description" :placeholder="'Contoh: ' + ex.description" class="field"></textarea>
             </div>
             @if(auth()->user()->school->hasFeature('ai'))
                 <details class="card" x-data="{ points: '', busy: false, note: '', result: null }">
                     <summary class="font-semibold min-h-11 flex items-center">Asisten jurnal: susun dari poin singkat</summary>
-                    <p class="hint mt-1">Tulis poin kegiatan yang benar-benar Anda kerjakan. Asisten mengurutkan poin menjadi uraian, merapikan salah ketik umum, memisahkan kendala, dan menyarankan TP. Asisten tidak menambah kegiatan baru.</p>
+                    <p class="hint mt-1">Tulis poin kegiatan Anda, asisten merapikannya jadi uraian.</p>
                     <label class="label mt-2" for="ai-points">Poin kegiatan (satu per baris)</label>
                     <textarea id="ai-points" class="field" rows="4" x-model="points" :placeholder="ex.points"></textarea>
                     <button type="button" class="btn btn-outline btn-sm mt-2" :disabled="busy || points.trim().length < 5" x-text="busy ? 'Menyusun draf...' : 'Susun draf uraian'"
@@ -194,36 +202,44 @@
                     <p role="status" class="hint mt-1" x-text="note"></p>
                 </details>
             @endif
+            <details class="card">
+                <summary class="font-semibold min-h-11 flex items-center">Detail lain (opsional)</summary>
+                <div class="stack-sm mt-2">
             <div>
-                <label class="label" for="learning_outcome">Pelajaran hari ini (opsional)</label>
+                <label class="label" for="duration_minutes">Lama kerja (menit)</label>
+                <input id="duration_minutes" name="duration_minutes" type="number" min="30" max="960" required x-model="f.duration_minutes" class="field tabular-nums">
+            </div>
+            <div>
+                <label class="label" for="learning_outcome">Pelajaran hari ini</label>
                 <input id="learning_outcome" name="learning_outcome" type="text" x-model="f.learning_outcome" :placeholder="'Contoh: ' + ex.learning" class="field">
             </div>
             <div>
-                <label class="label" for="obstacles">Kendala (opsional)</label>
+                <label class="label" for="obstacles">Kendala</label>
                 <input id="obstacles" name="obstacles" type="text" x-model="f.obstacles" :placeholder="'Contoh: ' + ex.obstacles" class="field">
             </div>
             <div>
-                <label class="label" for="tools_materials">Alat / bahan / sistem (opsional)</label>
+                <label class="label" for="tools_materials">Alat atau bahan</label>
                 <input id="tools_materials" name="tools_materials" type="text" x-model="f.tools_materials" :placeholder="'Contoh: ' + ex.tools" class="field">
             </div>
 
             <fieldset>
-                <legend class="label">Terkait Tujuan Pembelajaran (opsional)</legend>
-                <p class="hint">Penautan ini klaim Anda. Guru memeriksa sebelum dinyatakan terverifikasi.</p>
+                <legend class="label">Tujuan Pembelajaran terkait</legend>
                 <div class="grid gap-1 mt-1">
                     @foreach($objectives as $o)
                         <label class="flex items-start gap-2 text-sm"><input type="checkbox" name="objective_ids[]" value="{{ $o->id }}" x-model="claimed" class="mt-1"> <span><strong>{{ $o->code }}</strong> {{ $o->label }}</span></label>
                     @endforeach
                 </div>
             </fieldset>
+                </div>
+            </details>
 
             <div class="stack-sm">
-                <span class="label">Foto dokumentasi (maksimal {{ $maxPhotos }} foto, dikompres otomatis)</span>
+                <span class="label">Foto <span class="font-normal text-muted">(maks. {{ $maxPhotos }})</span></span>
                 @if($existingPhotos)
                     <div class="grid grid-cols-3 gap-2">
                         @foreach($existingPhotos as $path)
                             <label class="grid gap-1 text-sm">
-                                <img src="/media/{{ $path }}" alt="Foto jurnal tersimpan" class="h-20 w-full rounded-md object-cover border border-border">
+                                <img src="/media/{{ $path }}" alt="Foto jurnal tersimpan" width="120" height="80" loading="lazy" decoding="async" class="h-20 w-full rounded-md object-cover border border-border">
                                 <span class="flex items-center gap-1"><input type="checkbox" name="remove_photos[]" value="{{ $path }}"> Hapus</span>
                             </label>
                         @endforeach
@@ -238,18 +254,10 @@
                 <label for="journal-photo" class="btn btn-outline btn-sm" x-show="photos.length < maxNew">Tambah foto</label>
                 <input id="journal-photo" type="file" accept="image/*" multiple class="sr-only" @change="addPhotos($event)">
                 <p role="status" class="hint" x-text="photoInfo"></p>
-                <p class="hint">Jangan memotret data pelanggan, dokumen internal, atau layar berisi rahasia perusahaan.</p>
+                <p class="hint">Jangan memotret data pelanggan atau dokumen rahasia.</p>
             </div>
 
-            <label class="flex items-start gap-2 card"><input type="checkbox" name="confirmed_done" value="1" class="mt-1" @checked(old('confirmed_done', $editingJournal?->confirmed_done))> <span>Saya menyatakan kegiatan ini benar-benar saya lakukan pada tanggal tersebut.</span></label>
-
-            <button type="button" class="link text-sm" @click="preview = ! preview" :aria-expanded="preview">Pratinjau sebelum kirim</button>
-            <div x-show="preview" x-cloak class="card stack-sm" aria-live="polite">
-                <p class="hint tabular-nums" x-text="f.journal_date + ' · ' + f.work_unit + ' · ' + f.duration_minutes + ' menit'"></p>
-                <h2 class="font-bold" x-text="f.activity_title || '(judul belum diisi)'"></h2>
-                <p class="whitespace-pre-line" x-text="f.activity_description"></p>
-                <p class="hint" x-show="f.obstacles" x-text="'Kendala: ' + f.obstacles"></p>
-            </div>
+            <label class="flex items-start gap-2 card"><input type="checkbox" name="confirmed_done" value="1" class="mt-1" @checked(old('confirmed_done', $editingJournal?->confirmed_done))> <span>Kegiatan ini benar saya lakukan.</span></label>
 
             <div class="grid grid-cols-2 gap-2 pt-1">
                 <button type="submit" name="submit_action" value="draft" :disabled="compressing" class="btn btn-outline">Simpan draf</button>
@@ -260,10 +268,12 @@
 
     <section class="stack-sm">
         <div class="flex items-center justify-between gap-2">
-            <h2 class="section-title">Riwayat jurnal saya ({{ $journals->count() }})</h2>
-            <a href="{{ route('student.calendar') }}" class="link text-sm">Lihat kalender</a>
+            <h2 class="section-title">Riwayat ({{ $journals->count() }})</h2>
+            <a href="{{ route('student.calendar') }}" class="link text-sm">Kalender</a>
         </div>
-        <form method="GET" action="{{ route('student.journals') }}" class="card grid grid-cols-2 gap-2">
+        <details class="card" @if(array_filter($filters ?? [])) open @endif>
+        <summary class="font-semibold min-h-11 flex items-center">Cari jurnal</summary>
+        <form method="GET" action="{{ route('student.journals') }}" class="grid grid-cols-2 gap-2 mt-2">
             <div class="col-span-2"><label class="label" for="q">Cari judul atau isi</label><input id="q" name="q" class="field" value="{{ $filters['q'] ?? '' }}"></div>
             <div><label class="label" for="status">Status</label>
                 <select id="status" name="status" class="field">
@@ -272,8 +282,9 @@
                 </select>
             </div>
             <div><label class="label" for="from">Dari tanggal</label><input id="from" name="from" type="date" class="field" value="{{ $filters['from'] ?? '' }}"></div>
-            <button class="btn btn-navy btn-sm col-span-2">Terapkan filter</button>
+            <button class="btn btn-navy btn-sm col-span-2">Cari</button>
         </form>
+        </details>
         @forelse($journals as $journal)
             @php
                 $needsRev = $journal->status === \App\Enums\JournalStatus::RevisionNeeded;
@@ -288,13 +299,13 @@
                 <p class="text-sm text-muted leading-relaxed">{{ $journal->activity_description }}</p>
                 @if($journal->obstacles)<p class="hint">Kendala: {{ $journal->obstacles }}</p>@endif
                 @if($journal->teacher_feedback)<div class="callout callout-warn"><strong>Catatan guru:</strong> {{ $journal->teacher_feedback }}</div>@endif
-                @if($journal->mentor_note)<div class="callout"><strong>Catatan pembimbing di tempat PKL:</strong> {{ $journal->mentor_note }}</div>@endif
+                @if($journal->mentor_note)<div class="callout"><strong>Catatan pembimbing industri:</strong> {{ $journal->mentor_note }}</div>@endif
                 @if($journal->status->isEditableByStudent())
                     <a href="/student/journals?edit={{ $journal->id }}" class="link text-sm">{{ $needsRev ? 'Perbaiki & kirim ulang' : 'Lanjutkan draf' }}</a>
                 @endif
             </article>
         @empty
-            <div class="empty">Belum ada jurnal yang cocok. Isi formulir di atas untuk mengirim laporan pertama Anda, atau ubah filter.</div>
+            <div class="empty">Belum ada jurnal. Isi formulir di atas untuk jurnal pertama Anda.</div>
         @endforelse
     </section>
 @endif

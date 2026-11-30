@@ -4,8 +4,8 @@
 @if($placement === null)
     <div class="rounded-xl border border-border bg-stone p-6 space-y-2 text-center">
         <h1 class="font-bold text-base text-ink">Penempatan PKL belum aktif</h1>
-        <p class="text-sm text-muted">Tempat PKL, guru pembimbing, dan jam kerja Anda diatur oleh koordinator PKL (Hubin) sekolah. Setelah penempatan aktif, halaman ini menampilkan tombol Absen Masuk.</p>
-        <p class="text-sm text-muted">Sudah tahu tempat PKL Anda tetapi halaman ini masih kosong? Tanyakan ke koordinator Hubin atau guru pembimbing.</p>
+        <p class="text-sm text-muted">Tempat PKL Anda belum diatur sekolah.</p>
+        <p class="text-sm text-muted">Tanyakan ke guru pembimbing atau koordinator PKL.</p>
     </div>
 @else
     @php
@@ -30,8 +30,8 @@
             default => 'Semua langkah hari ini selesai. Sampai jumpa besok.',
         };
         $journalHref = $todayJournal && $todayJournal->status->isEditableByStudent() ? route('student.journals', ['edit' => $todayJournal->id]) : route('student.journals');
-        $weeks = \App\Support\PklProgress::weeks($placement->pklPeriod, \Carbon\CarbonImmutable::parse($todayDate));
-        $targetDays = max(1, (int) $placement->pklPeriod->min_required_days);
+        $weeks = \App\Support\PklProgress::weeks($placement, \Carbon\CarbonImmutable::parse($todayDate));
+        $targetDays = $placement->requiredDays();
     @endphp
 
     <section class="student-hero" aria-labelledby="judul-sapaan">
@@ -39,7 +39,7 @@
             <h1 id="judul-sapaan" class="text-2xl font-bold text-ink">Halo, {{ $firstName }}!</h1>
             <p class="hint mt-1">Selamat menjalankan PKL hari ini. Jangan lupa presensi dan catat kegiatanmu, ya!</p>
         </div>
-        <img src="{{ \App\Support\Mascot::fullBody($student->gender) }}" width="120" height="223" alt="" class="student-hero-mascot">
+        <img src="{{ auth()->user()->avatar_path ? '/media/'.auth()->user()->avatar_path : \App\Support\Mascot::fullBody($student->gender) }}" width="144" height="144" alt="" decoding="async" class="student-hero-mascot object-cover">
     </section>
 
     {{-- Blok desktop (poster): empat ubin aksi, cincin progres, dan notifikasi terbaru. Disembunyikan di HP. --}}

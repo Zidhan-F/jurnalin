@@ -4,7 +4,7 @@
 <div class="page-head">
     <div>
         <h1>Penelusuran alumni (tracer study)</h1>
-        <p>Survei alumni untuk evaluasi internal sekolah. Bukan BKK, bukan lowongan, dan bukan pelaporan otomatis ke platform pemerintah. Pelaporan resmi tetap dilakukan di portal resmi.</p>
+        <p>Survei alumni untuk evaluasi sekolah.</p>
     </div>
 </div>
 <div class="split">

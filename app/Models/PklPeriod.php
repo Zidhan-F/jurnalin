@@ -33,6 +33,21 @@ class PklPeriod extends Model
         'backdate_days',
     ];
 
+    /** Jangka waktu "seluruh periode" (tanggal sama dengan periode) ikut bergeser bila tanggal periode diubah. */
+    protected static function booted(): void
+    {
+        static::updating(function (self $period): void {
+            if (! $period->isDirty(['start_date', 'end_date'])) {
+                return;
+            }
+            $oldStart = substr((string) $period->getRawOriginal('start_date'), 0, 10);
+            $oldEnd = substr((string) $period->getRawOriginal('end_date'), 0, 10);
+            $new = ['start_date' => $period->start_date->toDateString(), 'end_date' => $period->end_date->toDateString()];
+            PeriodTerm::query()->where('pkl_period_id', $period->id)->whereDate('start_date', $oldStart)->whereDate('end_date', $oldEnd)->update($new);
+            PlacementGroup::query()->where('pkl_period_id', $period->id)->whereDate('start_date', $oldStart)->whereDate('end_date', $oldEnd)->update($new);
+        });
+    }
+
     protected function casts(): array
     {
         return [
@@ -66,31 +81,19 @@ class PklPeriod extends Model
         return (int) $this->start_date->diffInDays($this->end_date) + 1;
     }
 
+    public function term(): \App\Support\BillingTerm
+    {
+        return \App\Support\BillingTerm::of($this->start_date, $this->end_date);
+    }
+
     public function billingCycles(): array
     {
-        $cycles = [];
-        $start = $this->start_date->toImmutable();
-        $end = $this->end_date->toImmutable();
-        for ($month = 0; ($from = $start->addMonthsNoOverflow($month)) <= $end; $month++) {
-            $until = $start->addMonthsNoOverflow($month + 1)->subDay()->min($end);
-            $cycles[$month + 1] = ['from' => $from->toDateString(), 'until' => $until->toDateString()];
-        }
-
-        return $cycles;
+        return $this->term()->cycles();
     }
 
     public function accessEndsFrom(\Carbon\CarbonImmutable $start): \Carbon\CarbonImmutable
     {
-        $months = count($this->billingCycles());
-        $original = $this->start_date->toImmutable();
-        $exclusiveEnd = $this->end_date->toImmutable()->addDay();
-        if ($original->addMonthsNoOverflow($months)->equalTo($exclusiveEnd)) {
-            return $start->addMonthsNoOverflow($months)->subDay();
-        }
-        $lastCycle = $original->addMonthsNoOverflow($months - 1);
-        $remainingDays = (int) $lastCycle->diffInDays($exclusiveEnd);
-
-        return $start->addMonthsNoOverflow($months - 1)->addDays($remainingDays)->subDay();
+        return $this->term()->accessEndsFrom($start);
     }
 
     /** Label durasi untuk tampilan, misalnya "1 bulan", "6 bulan", "1 tahun", atau "18 hari". */
@@ -122,25 +125,25 @@ class PklPeriod extends Model
         return in_array($date, array_column($this->holidayList(), 'date'), true);
     }
 
-    /** Hari terjadwal: dalam rentang periode, termasuk hari kerja, dan bukan hari libur (P03). */
-    public function isScheduledDay(\Carbon\CarbonInterface $date): bool
+    /** Hari terjadwal: dalam rentang (bawaan rentang periode), termasuk hari kerja, dan bukan hari libur (P03). */
+    public function isScheduledDay(\Carbon\CarbonInterface $date, ?string $from = null, ?string $to = null, bool $ignoreHolidays = false): bool
     {
         $d = $date->toDateString();
 
-        return $d >= $this->start_date->toDateString() && $d <= $this->end_date->toDateString()
-            && in_array($date->dayOfWeekIso, $this->workDays(), true) && ! $this->isHoliday($d);
+        return $d >= ($from ?? $this->start_date->toDateString()) && $d <= ($to ?? $this->end_date->toDateString())
+            && in_array($date->dayOfWeekIso, $this->workDays(), true) && ($ignoreHolidays || ! $this->isHoliday($d));
     }
 
-    /** @return list<string> tanggal terjadwal sampai batas (inklusif). */
-    public function scheduledDates(?\Carbon\CarbonInterface $until = null): array
+    /** @return list<string> tanggal terjadwal sampai batas (inklusif), di dalam rentang (bawaan rentang periode). */
+    public function scheduledDates(?\Carbon\CarbonInterface $until = null, ?string $from = null, ?string $to = null, bool $ignoreHolidays = false): array
     {
         $dates = [];
-        $end = $this->end_date->toImmutable();
+        $end = \Carbon\CarbonImmutable::parse($to ?? $this->end_date->toDateString());
         if ($until !== null && $until->toDateString() < $end->toDateString()) {
             $end = \Carbon\CarbonImmutable::parse($until->toDateString());
         }
-        for ($d = $this->start_date->toImmutable(); $d <= $end; $d = $d->addDay()) {
-            if ($this->isScheduledDay($d)) {
+        for ($d = \Carbon\CarbonImmutable::parse($from ?? $this->start_date->toDateString()); $d <= $end; $d = $d->addDay()) {
+            if ($this->isScheduledDay($d, $from, $to, $ignoreHolidays)) {
                 $dates[] = $d->toDateString();
             }
         }
@@ -168,6 +171,11 @@ class PklPeriod extends Model
     public function rubric(): AssessmentRubric
     {
         return AssessmentRubric::fromArray($this->assessment_template ?? AssessmentRubric::defaultTemplate());
+    }
+
+    public function terms(): HasMany
+    {
+        return $this->hasMany(PeriodTerm::class)->orderBy('start_date')->orderBy('end_date');
     }
 
     public function classes(): HasMany

@@ -27,9 +27,9 @@ final class SubmitPaymentAction
                 $group = BillingGroup::lockForUpdate()->findOrFail($group->id);
                 $today = now($school->timezone)->toDateString();
                 if ((! $group->stopped && $group->paid_until >= $today) || $group->payments()->where('status', 'pending')->exists()) {
-                    throw ValidationException::withMessages(['proof' => 'Grup ini sudah memiliki akses penuh atau pembayaran sedang diperiksa.']);
+                    throw ValidationException::withMessages(['proof' => 'Tagihan ini sudah aktif atau pembayarannya sedang diperiksa.']);
                 }
-                $months = count($group->period->billingCycles());
+                $months = $group->term()->months();
                 $students = $group->members()->count();
                 $rate = $school->plan()->price();
                 if (! $rate || ! $students || $quote !== $months * $students * $rate) {

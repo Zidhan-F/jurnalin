@@ -5,11 +5,21 @@
     <div class="lg:col-span-5 rounded-xl border border-border bg-stone p-6 space-y-4">
         <div>
             <h1 class="text-xl font-bold text-ink">Buat Periode PKL Baru</h1>
-            <p class="text-xs text-muted mt-1">Sesuaikan bobot penilaian Kurikulum Merdeka (total bobot wajib tepat 100%).</p>
+            <p class="text-xs text-muted mt-1">Atur tanggal dan bobot nilai (total 100%).</p>
         </div>
 
         <form method="POST" action="/admin/periods" class="space-y-4">
             @csrf
+            @if($periods->isNotEmpty())
+                <div>
+                    <label class="block text-sm font-semibold mb-1" for="copy_from">Salin susunan dari periode lama <span class="font-normal text-muted">(opsional)</span></label>
+                    <select id="copy_from" name="copy_from" class="field">
+                        <option value="">Mulai dari kosong</option>
+                        @foreach($periods as $p)<option value="{{ $p->id }}" @selected(old('copy_from') === $p->id)>{{ $p->name }}</option>@endforeach
+                    </select>
+                    <p class="text-xs text-muted mt-1">Jangka waktu, kelas, grup, guru, dan format nilai ikut disalin. Siswa tidak.</p>
+                </div>
+            @endif
             <div>
                 <label class="block text-sm font-semibold mb-1" for="name">Nama Periode</label>
                 <input id="name" name="name" type="text" required value="{{ old('name') }}" placeholder="Contoh: PKL Gelombang 2 TA 2026/2027"
@@ -138,8 +148,8 @@
                                 </div>
                             </div>
                             <div class="flex flex-wrap gap-2">
-                                <a href="{{ route('admin.periods.show', ['period' => $period, 'tab' => 'kelas']) }}" class="px-3 py-1.5 rounded-lg border border-border bg-white hover:bg-stone text-ink text-xs font-semibold">
-                                    Kelas & grup
+                                <a href="{{ route('admin.periods.show', $period) }}" class="px-3 py-1.5 rounded-lg border border-border bg-white hover:bg-stone text-ink text-xs font-semibold">
+                                    Susun PKL
                                 </a>
                                 <a href="/reports/periods/{{ $period->id }}/recap.pdf" class="px-3 py-1.5 rounded-lg bg-navy text-white text-xs font-semibold">
                                     Rekap PDF
@@ -170,8 +180,16 @@
                                 </fieldset>
                                 <label class="flex items-start gap-2"><input type="checkbox" name="require_location" value="1" class="mt-1" @checked($period->require_location)> Wajib lokasi saat presensi (hanya untuk siswa dewasa atau yang persetujuan walinya tercatat)</label>
                                 <label class="flex items-start gap-2"><input type="checkbox" name="require_selfie" value="1" class="mt-1" @checked($period->selfieRequired())> Wajib swafoto dari kamera saat presensi</label>
-                                <div><label class="label" for="hl-{{ $period->id }}">Hari libur (satu per baris: YYYY-MM-DD | keterangan)</label>
-                                    <textarea id="hl-{{ $period->id }}" name="holidays_text" class="field tabular-nums" rows="3">{{ collect($period->holidayList())->map(fn ($h) => $h['date'].' | '.$h['label'])->implode("\n") }}</textarea></div>
+                                @php $national = \App\Support\NationalHolidays::between($period->start_date->toDateString(), $period->end_date->toDateString()); @endphp
+                                <div x-data="{ national: @js(collect($national)->map(fn ($h) => $h['date'].' | '.$h['label'])->all()), added: null,
+                                        fill() { const box = this.$refs.box; const have = box.value.split('\n').map(l => l.split('|')[0].trim()); const add = this.national.filter(l => ! have.includes(l.split('|')[0].trim())); box.value = [box.value.trim(), ...add].filter(Boolean).join('\n'); this.added = add.length; } }">
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        <label class="label" for="hl-{{ $period->id }}">Hari libur (satu per baris: YYYY-MM-DD | keterangan)</label>
+                                        <button type="button" class="btn btn-outline btn-sm" @click="fill()">Isi libur nasional</button>
+                                    </div>
+                                    <p class="hint" role="status" x-show="added !== null" x-text="added + ' tanggal ditambahkan. Periksa, ubah bila perlu, lalu simpan.'"></p>
+                                    <textarea x-ref="box" id="hl-{{ $period->id }}" name="holidays_text" class="field tabular-nums" rows="3">{{ collect($period->holidayList())->map(fn ($h) => $h['date'].' | '.$h['label'])->implode("\n") }}</textarea>
+                                    <p class="hint">Tanggal hari raya keagamaan perlu dicocokkan dengan SKB 3 Menteri. Grup yang tetap buka saat libur diatur di halaman Susun PKL.</p></div>
                                 <div><label class="label" for="as-{{ $period->id }}">Aspek nilai (opsional, satu per baris: industri|kode|nama|bobot atau sekolah|kode|nama|bobot)</label>
                                     <textarea id="as-{{ $period->id }}" name="aspects_text" class="field" rows="4" placeholder="Kosongkan bila tidak diubah"></textarea>
                                     <p class="hint">Aspek saat ini: {{ collect($period->assessment_template['industry_aspects'] ?? [])->map(fn ($a) => 'industri|'.$a['code'].'|'.$a['label'].'|'.$a['weight'])->merge(collect($period->assessment_template['school_aspects'] ?? [])->map(fn ($a) => 'sekolah|'.$a['code'].'|'.$a['label'].'|'.$a['weight']))->implode('; ') }}</p></div>

@@ -234,6 +234,62 @@ Alpine.data('localClock', () => ({
     },
 }));
 
+// Isi teks dengan suara (Web Speech API, bahasa Indonesia). Tombol disembunyikan bila browser tidak mendukung.
+// Hasil dikirim lewat event "dictated" supaya halaman yang memutuskan ke kolom mana teks masuk.
+Alpine.data('dictation', () => ({
+    supported: Boolean(window.SpeechRecognition || window.webkitSpeechRecognition),
+    listening: false,
+    rec: null,
+    toggle() {
+        if (this.listening) { this.rec?.stop(); return; }
+        const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        const rec = new Recognition();
+        rec.lang = 'id-ID';
+        rec.continuous = true;
+        rec.interimResults = false;
+        rec.onresult = (e) => {
+            let text = '';
+            for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) text += e.results[i][0].transcript;
+            if (text.trim()) this.$dispatch('dictated', text.trim());
+        };
+        rec.onend = () => { this.listening = false; };
+        rec.onerror = () => { this.listening = false; };
+        this.rec = rec;
+        this.listening = true;
+        rec.start();
+    },
+    destroy() { this.rec?.stop(); },
+}));
+
+// Kotak keluar offline (resources/js/outbox.js): hanya dimuat bila halaman punya form data-outbox
+// atau masih ada kiriman tertunda, supaya halaman lain tidak menanggung kodenya.
+const needsOutbox = () => { try { return document.querySelector('form[data-outbox]') || (localStorage.getItem('jurnalin-outbox') || '[]') !== '[]'; } catch (e) { return false; } };
+document.addEventListener('DOMContentLoaded', () => { if (needsOutbox()) import('./outbox.js').then((m) => m.startOutbox()).catch(() => {}); });
+
+// Notifikasi push di HP: logika langganan di resources/js/push.js, dimuat saat tombol dipakai.
+Alpine.data('pushToggle', (publicKey, csrf) => ({
+    supported: 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && window.isSecureContext && Boolean(publicKey),
+    on: false,
+    busy: false,
+    note: '',
+    async init() {
+        if (this.supported) this.on = await import('./push.js').then((m) => m.isOn()).catch(() => false);
+    },
+    async toggle() {
+        this.busy = true;
+        this.note = '';
+        try {
+            const result = await import('./push.js').then((m) => m.toggle(publicKey, csrf));
+            this.on = result.on;
+            this.note = result.note;
+        } catch (e) {
+            this.note = 'Notifikasi belum bisa diaktifkan di browser ini.';
+        } finally {
+            this.busy = false;
+        }
+    },
+}));
+
 // Landing page: garis bawah pada menu Tentang/Harga/FAQ mengikuti section yang sedang dibaca.
 // aria-current="location" membuat pembaca layar ikut mengumumkan section aktif.
 function jurnalinScrollSpy() {

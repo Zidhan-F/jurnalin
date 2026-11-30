@@ -4,9 +4,26 @@
 <div class="page-head">
     <div>
         <h1>Kunjungan monitoring & kemitraan</h1>
-        <p>Catat agenda dan hasil kunjungan ke tempat PKL: kondisi siswa, diskusi dengan pembimbing industri, kendala, dan tindak lanjut. Laporan kunjungan bukan bukti kehadiran seluruh siswa.</p>
+        <p>Catat kunjungan ke tempat PKL dan tindak lanjutnya.</p>
     </div>
 </div>
+
+@if($suggestions->isNotEmpty())
+    <section class="card stack-sm mb-4">
+        <h2 class="section-title">Saran kunjungan</h2>
+        <p class="hint">Diurutkan dari siswa yang perlu perhatian, lalu tempat yang paling lama tidak dikunjungi.</p>
+        <ul class="divide-y divide-rule">
+            @foreach($suggestions as $s)
+                <li class="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+                    <span><strong>{{ $s['company']->name }}</strong>@if($s['company']->city)<span class="hint"> · {{ $s['company']->city }}</span>@endif<br>
+                        <span class="hint">{{ $s['students'] }} siswa @if($s['attention'] > 0)· <span class="text-danger">{{ $s['attention'] }} perlu perhatian</span>@endif
+                            · {{ $s['last'] ? 'Terakhir '.$s['last']->translatedFormat('j M Y') : 'Belum pernah dikunjungi' }}</span></span>
+                    <a class="btn btn-outline btn-sm" href="{{ route('visits.index', ['company' => $s['company']->id]) }}#company_id">Catat</a>
+                </li>
+            @endforeach
+        </ul>
+    </section>
+@endif
 
 <div class="split">
     <form method="POST" action="{{ route('visits.store') }}" enctype="multipart/form-data" class="card-muted stack-sm">
@@ -29,7 +46,7 @@
             <div>
                 <label class="label" for="company_id">Tempat PKL</label>
                 <select id="company_id" name="company_id" class="field" required>
-                    @foreach($companies as $c)<option value="{{ $c->id }}">{{ $c->name }}</option>@endforeach
+                    @foreach($companies as $c)<option value="{{ $c->id }}" @selected($preselect === $c->id)>{{ $c->name }}</option>@endforeach
                 </select>
             </div>
             <div>

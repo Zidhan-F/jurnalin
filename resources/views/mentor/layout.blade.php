@@ -12,13 +12,14 @@
     @vite(['resources/css/app.css'])
 </head>
 <body class="min-h-screen bg-paper text-ink antialiased">
+    <a class="skip-link" href="#isi-utama">Langsung ke isi utama</a>
     <header class="mentor-top">
         <div class="mentor-shell">
             <span class="wordmark"><img class="brand-mark" src="{{ asset('images/jurnalin-paraf.svg') }}" width="28" height="28" alt=""> Jurnalin</span>
-            <span class="text-sm text-on-dark">Tanda tangan pembimbing DUDI</span>
+            <span class="text-sm text-on-dark">@yield('subtitle', 'Tanda tangan pembimbing DUDI')</span>
         </div>
     </header>
-    <main id="isi-utama" class="mentor-shell mentor-main">
+    <main id="isi-utama" tabindex="-1" class="mentor-shell mentor-main">
         @yield('content')
     </main>
     <footer class="mentor-shell mentor-foot text-sm text-muted">

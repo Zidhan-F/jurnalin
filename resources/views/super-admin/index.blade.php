@@ -3,11 +3,14 @@
 @section('content')
 <div class="space-y-6">
     <div class="flex flex-wrap items-end justify-between gap-4">
-        <div>
+        <div class="flex items-start gap-3">
+            <x-role-character role="superadmin" :user="auth()->user()" class="mt-1" />
+            <div>
             <h1 class="text-2xl font-bold text-ink">Verifikasi &amp; Kuota Sekolah</h1>
             <p class="text-sm text-muted mt-1">
                 Cocokkan NPSN pendaftar baru dengan referensi Kemendikdasmen sebelum mengaktifkan akses tenant.
             </p>
+        </div>
         </div>
         <div class="flex gap-4 text-sm">
             <div class="px-4 py-2 rounded-lg bg-stone border border-border">
@@ -18,6 +21,22 @@
             </div>
         </div>
     </div>
+
+    @if($atRisk->isNotEmpty())
+        <section class="card stack-sm">
+            <h2 class="section-title">Sekolah perlu disapa ({{ $atRisk->count() }})</h2>
+            <ul class="divide-y divide-rule">
+                @foreach($atRisk as $r)
+                    <li class="flex flex-wrap justify-between gap-2 py-2 text-sm">
+                        <span><strong>{{ $r['school']->name }}</strong><br><span class="hint">{{ $r['reason'] }}</span></span>
+                        @php $admin = $r['school']->users->first(); @endphp
+                        @if($admin?->phone)<a class="btn btn-outline btn-sm" target="_blank" rel="noopener" href="{{ \App\Support\Notify::waShare($admin->phone, 'Halo '.$admin->name.', kami dari Jurnalin. Ada yang bisa kami bantu untuk PKL di '.$r['school']->name.'?') }}">Sapa via WA</a>
+                        @elseif($admin)<a class="btn btn-outline btn-sm" href="mailto:{{ $admin->email }}">Kirim email</a>@endif
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
 
     @if($schools->isEmpty())
         <div class="rounded-xl border border-border bg-stone p-8 text-center text-sm text-muted">

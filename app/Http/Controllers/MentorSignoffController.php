@@ -67,6 +67,9 @@ final class MentorSignoffController extends Controller
             'statement' => ['accepted'],
             'no_drawing' => ['nullable', 'boolean'],
             'signature_data' => ['required_unless:no_drawing,1', 'nullable', 'string', 'max:2000000'],
+            'ratings' => ['nullable', 'array'],
+            'ratings.*' => ['in:'.implode(',', array_keys(\App\Models\MentorSignoff::RATING_SCORES))],
+            'recruit_interest' => ['nullable', 'boolean'],
         ], [
             'statement.accepted' => 'Centang pernyataan bahwa kegiatan di atas benar dilakukan.',
             'signature_data.required_unless' => 'Gambar tanda tangan di kotak, atau centang opsi tanpa gambar.',
@@ -110,6 +113,8 @@ final class MentorSignoffController extends Controller
                     'ip' => $request->ip(),
                     'user_agent' => substr((string) $request->userAgent(), 0, 255),
                     'signed_at' => now(),
+                    'ratings' => array_intersect_key($validated['ratings'] ?? [], \App\Models\MentorSignoff::RATING_ASPECTS) ?: null,
+                    'recruit_interest' => $request->boolean('recruit_interest'),
                 ]));
             } catch (UniqueConstraintViolationException) {
                 MediaStorage::discard($signaturePath);

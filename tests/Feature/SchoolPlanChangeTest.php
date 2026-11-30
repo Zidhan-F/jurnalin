@@ -40,7 +40,7 @@ class SchoolPlanChangeTest extends TestCase
             'name' => 'Bimbingan Bu Sari', 'class_name' => 'XII Perhotelan 1', 'confirm_members' => 1,
         ])->assertSessionHasNoErrors();
         $group = TenantContext::runInSchoolScope($admin->school_id, fn () => BillingGroup::withCount('members')->firstOrFail());
-        $quote = $group->members_count * $this->school()->plan()->price() * count($period->billingCycles());
+        $quote = $group->members_count * $this->school()->plan()->price() * $period->term()->months();
         $this->post("/admin/payments/groups/{$group->id}/proof", ['quote' => $quote, 'proof' => UploadedFile::fake()->image('b.png')])->assertSessionHasNoErrors();
         $payment = TenantContext::runInSchoolScope($admin->school_id, fn () => SchoolPayment::where('status', 'pending')->firstOrFail());
         $this->actingAs($super)->post("/super-admin/payments/{$payment->id}/review", ['decision' => 'verified', 'version' => hash('sha256', $payment->proof_path)])->assertSessionHasNoErrors();
@@ -136,7 +136,7 @@ class SchoolPlanChangeTest extends TestCase
         });
         $otherTeacherId = TenantContext::runInSchoolScope($otherSchoolTeacher->school_id, fn () => $otherSchoolTeacher->teacher->id);
 
-        $this->actingAs($admin)->get('/admin/payments')->assertOk()->assertSee('Tagihan periode');
+        $this->actingAs($admin)->get('/admin/payments')->assertOk()->assertSee('Bayar sesuai lama PKL');
         $this->post("/admin/payments/periods/{$period->id}/groups", ['name' => 'Guru lain', 'source' => 'teacher:'.$otherTeacherId, 'confirm_members' => 1])->assertNotFound();
         $this->post("/admin/payments/periods/{$period->id}/groups", ['name' => 'Rusak', 'source' => 'teacher:bukan-uuid', 'confirm_members' => 1])->assertNotFound();
         $this->post("/admin/payments/periods/{$period->id}/groups", [

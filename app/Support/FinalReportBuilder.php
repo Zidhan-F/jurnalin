@@ -36,7 +36,7 @@ final class FinalReportBuilder
 
         $chapters = [
             ['title' => 'BAB I Pendahuluan', 'paragraphs' => [
-                "Praktik Kerja Lapangan (PKL) dilaksanakan oleh {$placement->student->user->name} dari program keahlian {$placement->student->major} di {$c->name} pada periode {$placement->pklPeriod->name} ({$placement->pklPeriod->start_date->format('d/m/Y')} sampai {$placement->pklPeriod->end_date->format('d/m/Y')}).",
+                "Praktik Kerja Lapangan (PKL) dilaksanakan oleh {$placement->student->user->name} dari program keahlian {$placement->student->major} di {$c->name} pada periode {$placement->pklPeriod->name} ({$placement->term()->start->format('d/m/Y')} sampai {$placement->term()->end->format('d/m/Y')}).",
                 $ph('latar belakang dan tujuan PKL sesuai pedoman sekolah'),
             ]],
             ['title' => 'BAB II Profil Tempat PKL', 'paragraphs' => [

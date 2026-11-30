@@ -10,11 +10,14 @@
         $signed = fn (int $n) => ($n >= 0 ? '+' : '').$n;
     @endphp
     <div class="flex flex-wrap items-end justify-between gap-4">
-        <div>
+        <div class="flex items-start gap-3">
+            <x-role-character role="admin" :user="auth()->user()" class="mt-1" />
+            <div>
             <p class="hint">Selamat datang, {{ auth()->user()->name }}</p>
             <h1 class="text-2xl font-bold text-ink">Dashboard Koordinator PKL</h1>
-            <p class="text-sm text-muted mt-1">Kelola pelaksanaan PKL, pantau aktivitas peserta, dan pastikan semua berjalan lancar.</p>
+            <p class="text-sm text-muted mt-1">Ringkasan PKL sekolah hari ini.</p>
             <p class="text-sm text-muted mt-1 tabular-nums">{{ $school->name }} · {{ $school->plan()->label() }} · {{ $counts['students'] }} dari {{ $school->studentLimit() }} tempat siswa terisi · <a class="link" href="{{ route('admin.payments') }}">Kelola pembayaran</a></p>
+            </div>
         </div>
         @if($periods->isNotEmpty())
             <form method="GET" action="{{ route('admin.index') }}" class="period-picker" x-data>
@@ -61,12 +64,12 @@
 
     @php
         $steps = [
-            ['done' => $activePeriod !== null, 'label' => 'Buat periode PKL dan bobot nilai', 'detail' => $activePeriod?->name ?? 'Belum ada periode aktif', 'href' => '/admin/periods', 'cta' => 'Atur periode'],
-            ['done' => $counts['companies'] > 0, 'label' => 'Tambahkan tempat PKL (DUDI)', 'detail' => $counts['companies'].' tempat PKL aktif', 'href' => '/admin/companies', 'cta' => 'Tambah tempat PKL'],
-            ['done' => $counts['teachers'] > 0, 'label' => 'Masukkan guru pembimbing', 'detail' => $counts['teachers'].' guru', 'href' => '/admin/teachers', 'cta' => 'Impor atau tambah guru'],
-            ['done' => $counts['students'] > 0, 'label' => 'Masukkan siswa peserta PKL', 'detail' => $counts['students'].' dari kuota '.$school->max_students_quota.' siswa', 'href' => '/admin/students', 'cta' => 'Impor atau tambah siswa'],
-            ['done' => $counts['active_placements'] > 0, 'label' => 'Pasangkan siswa, tempat PKL, dan guru', 'detail' => $counts['active_placements'].' penempatan aktif', 'href' => '/admin/placements', 'cta' => 'Buat penempatan'],
-            ['done' => filled($school->letterhead_config['principal_name'] ?? null), 'label' => 'Lengkapi kop surat dan nama kepala sekolah', 'detail' => 'Dipakai di PDF buku jurnal dan rekap nilai', 'href' => '/admin/settings', 'cta' => 'Buka pengaturan'],
+            ['done' => $activePeriod !== null, 'label' => 'Buat periode PKL', 'detail' => $activePeriod?->name ?? 'Belum ada periode aktif', 'href' => '/admin/periods', 'cta' => 'Atur periode'],
+            ['done' => $counts['companies'] > 0, 'label' => 'Tambah tempat PKL', 'detail' => $counts['companies'].' tempat PKL aktif', 'href' => '/admin/companies', 'cta' => 'Tambah tempat PKL'],
+            ['done' => $counts['teachers'] > 0, 'label' => 'Tambah guru pembimbing', 'detail' => $counts['teachers'].' guru', 'href' => '/admin/teachers', 'cta' => 'Impor atau tambah guru'],
+            ['done' => $counts['students'] > 0, 'label' => 'Tambah siswa', 'detail' => $counts['students'].' dari kuota '.$school->max_students_quota.' siswa', 'href' => '/admin/students', 'cta' => 'Impor atau tambah siswa'],
+            ['done' => $counts['active_placements'] > 0, 'label' => 'Susun kelas dan grup PKL', 'detail' => $counts['active_placements'].' siswa sudah ditempatkan', 'href' => $activePeriod ? route('admin.periods.show', $activePeriod) : '/admin/periods', 'cta' => 'Susun PKL'],
+            ['done' => filled($school->letterhead_config['principal_name'] ?? null), 'label' => 'Lengkapi kop surat', 'detail' => 'Untuk PDF jurnal dan rekap nilai', 'href' => '/admin/settings', 'cta' => 'Buka pengaturan'],
         ];
         $doneCount = collect($steps)->where('done', true)->count();
     @endphp

@@ -4,7 +4,7 @@
 <div class="page-head">
     <div>
         <h1>Belajar selama PKL</h1>
-        <p>Capaian Tujuan Pembelajaran, target dari pembimbing, catatan bimbingan, refleksi mingguan, dan Bukti Kerja.</p>
+        <p>Tujuan belajar, target, catatan bimbingan, dan bukti kerja.</p>
     </div>
 </div>
 

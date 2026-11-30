@@ -14,6 +14,7 @@ use App\Models\SchoolPayment;
 use App\Models\Student;
 use App\Models\Teacher;
 use App\Models\User;
+use App\Support\BillingTerm;
 use App\Support\GroupAccess;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -27,44 +28,65 @@ final class ManageBillingGroupsAction
             ->whereNotIn('id', DB::table('billing_group_members')->where('pkl_period_id', $period->id)->select('student_id'));
     }
 
-    /** Siswa tersedia per guru pembimbing pada periode ini (satu guru biasanya membimbing siswa dari beberapa kelas). */
-    public function availableByTeacher(PklPeriod $period): \Illuminate\Support\Collection
+    /**
+     * Jangka waktu tiap siswa yang sedang/akan ditempatkan pada periode ini: dari grup penempatan, selain itu periode.
+     *
+     * @return \Illuminate\Support\Collection<string, BillingTerm> student_id => term
+     */
+    public function studentTerms(PklPeriod $period): \Illuminate\Support\Collection
     {
-        return $period->placements()->whereIn('status', ['scheduled', 'active'])
-            ->whereIn('student_id', $this->available($period)->select('id'))
-            ->with('teacher.user')->get()->groupBy('teacher_id')
-            ->map(fn ($rows) => ['id' => $rows->first()->teacher_id, 'name' => $rows->first()->teacher?->user?->name ?? 'Guru', 'students' => $rows->pluck('student_id')->unique()->count()])
-            ->sortBy('name')->values();
+        return $period->placements()->whereIn('status', ['scheduled', 'active'])->with(['group', 'pklPeriod'])->get()
+            ->mapWithKeys(fn (Placement $p) => [$p->student_id => $p->term()]);
     }
 
+    /**
+     * Baris tagihan otomatis: satu per jangka waktu. Baris yang belum dibayar diselaraskan ulang dengan
+     * jangka waktu terkini; baris yang sudah dibayar/menunggu verifikasi tidak diubah anggotanya.
+     */
     public function syncPeriodGroup(School $school, PklPeriod $period): void
     {
         DB::transaction(function () use ($school, $period): void {
+            $terms = $this->studentTerms($period);
+            $isOpen = fn (BillingGroup $g) => ! $g->starts_on && ! $g->payments()->whereIn('status', ['pending', 'verified'])->exists();
+            $groups = BillingGroup::where('pkl_period_id', $period->id)->with('period')->orderBy('created_at')->get();
+
+            // Baris otomatis yang belum dibayar: keluarkan siswa yang jangka waktunya berubah atau tidak ditempatkan lagi.
+            foreach ($groups->filter(fn ($g) => $this->isAuto($g, $period) && $isOpen($g)) as $g) {
+                $key = $g->term()->key();
+                $stale = $g->members()->pluck('students.id')->filter(fn ($id) => ! $terms->has($id) || $terms[$id]->key() !== $key);
+                if ($stale->isNotEmpty()) {
+                    $g->members()->detach($stale->all());
+                }
+                if ($g->members()->count() === 0) {
+                    $g->delete();
+                }
+            }
+
             $availableIds = $this->available($period)->pluck('id');
-            if ($availableIds->isEmpty()) {
-                return;
-            }
-
-            $existing = BillingGroup::where('pkl_period_id', $period->id)->orderBy('created_at')->get();
-            if ($existing->isEmpty()) {
-                $group = BillingGroup::create(['name' => $period->name, 'pkl_period_id' => $period->id]);
-                foreach ($availableIds->chunk(500) as $chunk) {
-                    $group->members()->attach($chunk->all(), ['school_id' => $school->id, 'pkl_period_id' => $period->id]);
+            foreach ($availableIds->groupBy(fn ($id) => $terms[$id]->key()) as $key => $ids) {
+                $term = $terms[$ids->first()];
+                $target = BillingGroup::where('pkl_period_id', $period->id)->with('period')->get()
+                    ->first(fn ($g) => $this->isAuto($g, $period) && $isOpen($g) && $g->term()->key() === $key);
+                if ($target === null) {
+                    $name = 'PKL '.$term->label();
+                    $taken = BillingGroup::where('pkl_period_id', $period->id)->where('name', 'like', $name.'%')->count();
+                    $target = BillingGroup::create(['name' => $taken ? "{$name} (tambahan {$taken})" : $name, 'pkl_period_id' => $period->id,
+                        'term_start' => $term->start->toDateString(), 'term_end' => $term->end->toDateString(), 'auto' => true]);
+                    if ($school->plan() === SchoolPlan::Free && ! $school->require_group_payment) {
+                        $target->grant($term->start, $term->end);
+                    }
                 }
-                if ($school->plan() === SchoolPlan::Free && ! $school->require_group_payment) {
-                    $group->grant($period->start_date->toImmutable(), $period->end_date->toImmutable());
-                }
-
-                return;
-            }
-
-            $primary = $existing->firstWhere('name', $period->name);
-            if ($primary && ! $primary->starts_on && ! $primary->payments()->whereIn('status', ['pending', 'verified'])->exists()) {
-                foreach ($availableIds->chunk(500) as $chunk) {
-                    $primary->members()->attach($chunk->all(), ['school_id' => $school->id, 'pkl_period_id' => $period->id]);
+                foreach ($ids->chunk(500) as $chunk) {
+                    $target->members()->attach($chunk->all(), ['school_id' => $school->id, 'pkl_period_id' => $period->id]);
                 }
             }
         });
+    }
+
+    /** Baris dibuat sistem (termasuk baris lama bernama sama dengan periode). */
+    private function isAuto(BillingGroup $group, PklPeriod $period): bool
+    {
+        return $group->auto || $group->name === $period->name;
     }
 
     public function create(User $admin, PklPeriod $period, string $name, ?string $class, ?string $teacherId = null): BillingGroup
@@ -72,7 +94,7 @@ final class ManageBillingGroupsAction
         return DB::transaction(function () use ($admin, $period, $name, $class, $teacherId) {
             $school = School::lockForUpdate()->findOrFail($admin->school_id);
             BillingGroup::where('pkl_period_id', $period->id)
-                ->where('name', $period->name)
+                ->where(fn ($q) => $q->where('auto', true)->orWhere('name', $period->name))
                 ->whereNull('starts_on')
                 ->whereDoesntHave('payments')
                 ->get()
@@ -87,15 +109,21 @@ final class ManageBillingGroupsAction
             if ($students->isEmpty()) {
                 throw ValidationException::withMessages(['class_name' => 'Tidak ada siswa dengan penempatan yang tersedia untuk grup ini.']);
             }
+            $terms = $this->studentTerms($period)->only($students->all());
+            if ($terms->map->key()->unique()->count() > 1) {
+                throw ValidationException::withMessages(['class_name' => 'Siswa yang dipilih memiliki jangka waktu PKL berbeda. Tagihan dibuat terpisah per jangka waktu.']);
+            }
+            $term = $terms->first() ?? $period->term();
             if (BillingGroup::where('pkl_period_id', $period->id)->where('name', $name)->exists()) {
                 throw ValidationException::withMessages(['name' => 'Nama grup sudah digunakan pada periode ini.']);
             }
-            $group = BillingGroup::create(['name' => $name, 'pkl_period_id' => $period->id]);
+            $group = BillingGroup::create(['name' => $name, 'pkl_period_id' => $period->id,
+                'term_start' => $term->start->toDateString(), 'term_end' => $term->end->toDateString()]);
             foreach ($students->chunk(500) as $chunk) {
                 $group->members()->attach($chunk->all(), ['school_id' => $school->id, 'pkl_period_id' => $period->id]);
             }
             if ($school->plan() === SchoolPlan::Free && ! $school->require_group_payment) {
-                $group->grant($period->start_date->toImmutable(), $period->end_date->toImmutable());
+                $group->grant($term->start, $term->end);
             }
             AuditLog::record('group.created', $group, ['students' => $students->count()]);
 

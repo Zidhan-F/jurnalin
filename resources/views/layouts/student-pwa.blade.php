@@ -50,6 +50,7 @@
     </aside>
     @include('partials.install-prompt')
     <main id="isi-utama" tabindex="-1" class="student-main max-w-lg mx-auto px-4 py-5 space-y-5">
+        <p data-outbox-status role="status" class="callout" hidden></p>
         @if(session('status'))
             <div role="status" class="rounded-xl border border-emerald-check/30 bg-emerald-check/10 px-4 py-3 text-sm text-emerald-ink font-medium">
                 {{ session('status') }}

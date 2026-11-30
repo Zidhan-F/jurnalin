@@ -4,7 +4,7 @@
 <div class="page-head">
     <div>
         <h1>Izin & sakit</h1>
-        <p>Ajukan izin atau sakit untuk satu hari atau beberapa hari. Guru pembimbing menyetujui atau menolak dengan alasan.</p>
+        <p>Ajukan izin atau sakit. Guru akan menyetujui.</p>
     </div>
 </div>
 

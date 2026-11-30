@@ -48,6 +48,12 @@ final class MonitoringController extends Controller
             ->when($filters['q'] ?? null, fn ($q, $s) => $q->where(fn ($w) => $w->where('activity_title', 'ilike', "%{$s}%")->orWhere('activity_description', 'ilike', "%{$s}%")))
             ->orderBy('journal_date')->limit(100)->get();
 
+        // Jurnal menunggu yang sudah ditandatangani pembimbing industri dan tidak diubah sesudahnya.
+        $submitted = $journals->where('status', JournalStatus::Submitted)->keyBy('id');
+        $mentorSigned = \App\Models\MentorSignoff::query()->whereIn('placement_id', $submitted->pluck('placement_id')->unique())->get()
+            ->flatMap(fn ($s) => collect($s->journal_ids ?? [])->filter(fn ($id) => $submitted->has($id) && $submitted[$id]->updated_at <= $s->signed_at))
+            ->unique()->values();
+
         $today = CarbonImmutable::now($request->user()->school->timezone);
         $schedule = \App\Support\ReviewSchedule::forTeacher($teacher, $today);
         $frequency = $schedule['frequency'];
@@ -58,6 +64,7 @@ final class MonitoringController extends Controller
             'journals' => $journals,
             'groups' => $journals->groupBy(fn ($j) => $bucketOf($j)['key'])->map(fn ($items) => ['label' => $bucketOf($items->first())['label'], 'items' => $items]),
             'frequency' => $frequency,
+            'mentorSigned' => $mentorSigned,
             'isDue' => $schedule['due'],
             'nextCheck' => $schedule['next'],
             'lastReviewed' => $teacher->last_reviewed_at,
@@ -89,25 +96,32 @@ final class MonitoringController extends Controller
             ->withCount(['attendances', 'journals'])->orderBy('created_at')->orderBy('id')->paginate(25);
         $groups = \App\Models\BillingGroup::where('pkl_period_id', $period->id)->with('members.user')->orderBy('name')->get();
 
-        $classes = \App\Models\PeriodClass::query()->where('pkl_period_id', $period->id)->with('members.user')->orderBy('name')->get();
+        $terms = \App\Models\PeriodTerm::query()->where('pkl_period_id', $period->id)->withCount(['classes', 'groups'])->orderBy('start_date')->orderBy('end_date')->get();
+        $classes = \App\Models\PeriodClass::query()->where('pkl_period_id', $period->id)->with(['members.user', 'periodTerm'])->orderBy('name')->get();
         $classOf = $classes->flatMap(fn ($c) => $c->members->mapWithKeys(fn ($s) => [$s->id => $c->name]));
+        $termOf = $classes->flatMap(fn ($c) => $c->members->mapWithKeys(fn ($s) => [$s->id => $c->period_term_id]));
         $active = Placement::query()->with('company')->where('pkl_period_id', $period->id)->where('status', \App\Enums\PlacementStatus::Active)->get()->keyBy('student_id');
         $allStudents = \App\Models\Student::query()->with('user')->get()->sortBy(fn ($s) => $s->class_name.' '.$s->user->name)->values();
         // Sumber anggota grup: siswa di kelas periode ini; bila belum ada kelas, semua siswa.
         $pool = ($classes->isEmpty() ? $allStudents : $allStudents->filter(fn ($s) => $classOf->has($s->id)))
             ->map(fn ($s) => ['id' => $s->id, 'name' => $s->user->name, 'class' => $classOf[$s->id] ?? $s->class_name,
-                'placement' => $active[$s->id] ?? null])->values();
+                'term' => $termOf[$s->id] ?? null, 'placement' => $active[$s->id] ?? null])->values();
+        $defaultTab = $terms->isEmpty() ? 'jangka' : ($classes->isEmpty() ? 'kelas' : 'grup');
+        $placementGroups = \App\Models\PlacementGroup::query()->where('pkl_period_id', $period->id)
+            ->with(['period', 'periodTerm', 'company', 'teacher.user', 'placements' => fn ($q) => $q->where('status', \App\Enums\PlacementStatus::Active)->with('student.user')])
+            ->orderBy('name')->get();
+        $ungrouped = $pool->filter(fn ($p) => $p['placement'] === null || $p['placement']->placement_group_id === null)->values();
 
         return view('spec.period', [
-            'period' => $period, 'placements' => $placements, 'groups' => $groups, 'classes' => $classes,
-            'tab' => in_array(request('tab'), ['kelas', 'grup', 'penempatan'], true) ? request('tab') : 'kelas',
+            'period' => $period, 'placements' => $placements, 'groups' => $groups, 'classes' => $classes, 'terms' => $terms,
+            'tab' => in_array(request('tab'), ['jangka', 'kelas', 'grup', 'penempatan'], true) ? request('tab') : $defaultTab,
+            'termStudents' => $termOf->countBy(),
             'classOptions' => $allStudents->pluck('class_name')->filter()->unique()->diff($classes->pluck('name'))->sort()->values(),
             'unclassed' => $allStudents->reject(fn ($s) => $classOf->has($s->id))->values(),
-            'placementGroups' => \App\Models\PlacementGroup::query()->where('pkl_period_id', $period->id)
-                ->with(['company', 'teacher.user', 'placements' => fn ($q) => $q->where('status', \App\Enums\PlacementStatus::Active)->with('student.user')])
-                ->orderBy('name')->get(),
+            'placementGroups' => $placementGroups,
             'pool' => $pool,
-            'ungrouped' => $pool->filter(fn ($p) => $p['placement'] === null || $p['placement']->placement_group_id === null)->values(),
+            'ungrouped' => $ungrouped,
+            'suggestions' => \App\Support\PlacementSuggester::suggest($period->id, $ungrouped, $placementGroups),
             'poolClasses' => $pool->pluck('class')->filter()->unique()->sort()->values(),
             'companies' => \App\Models\Company::query()->orderBy('name')->get(['id', 'name']),
             'teachers' => \App\Models\Teacher::query()->with('user')->withCount(['placements as active_load' => fn ($q) => $q->where('status', \App\Enums\PlacementStatus::Active)])->get()->sortBy('user.name')->values(),

@@ -29,6 +29,7 @@ final class Notify
                 'body' => $body,
                 'url' => $url,
             ]);
+            WebPushSender::toUser($user, $title, $url);
         } catch (Throwable $e) {
             report($e);
         }

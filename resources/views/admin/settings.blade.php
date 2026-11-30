@@ -4,7 +4,7 @@
 <div class="max-w-3xl space-y-6">
     <div>
         <h1 class="text-2xl font-bold text-ink">Pengaturan Kebijakan PKL &amp; Kop Surat PDF</h1>
-        <p class="text-sm text-muted mt-1">Aturan absensi dan identitas resmi yang dicetak di bagian atas Buku Jurnal serta Rekap Nilai PKL.</p>
+        <p class="text-sm text-muted mt-1">Aturan absen dan kop surat untuk dokumen PKL.</p>
     </div>
 
     <form method="POST" action="/admin/settings" enctype="multipart/form-data" class="rounded-xl border border-border bg-stone p-6 space-y-5">
@@ -72,15 +72,20 @@
             </label>
         </div>
 
-        <div>
-            <label class="block text-sm font-semibold mb-1" for="mentor_signoff_frequency">Tanda tangan pembimbing DUDI</label>
-            <select id="mentor_signoff_frequency" name="mentor_signoff_frequency" class="w-full sm:w-auto rounded-md border border-field bg-paper px-3 py-2 text-sm">
-                @foreach(['daily' => 'Per hari', 'weekly' => 'Per minggu (Senin sampai Minggu)', 'monthly' => 'Per bulan'] as $value => $label)
-                    <option value="{{ $value }}" @selected(old('mentor_signoff_frequency', $school->mentor_signoff_frequency) === $value)>{{ $label }}</option>
-                @endforeach
-            </select>
-            <p class="text-xs text-muted mt-1">Pembimbing di tempat PKL menandatangani jurnal siswa sekali untuk tiap rentang ini, lewat tautan yang dikirim guru.</p>
-        </div>
+        <fieldset id="tanda-tangan-pembimbing">
+            <legend class="block text-sm font-semibold mb-1">Tanda tangan jurnal oleh pembimbing industri</legend>
+            <p class="text-xs text-muted mb-2">Seberapa sering pembimbing di tempat PKL menandatangani jurnal siswa, lewat tautan dari guru (tanpa akun).</p>
+            @foreach([
+                'daily' => ['Setiap hari', 'Jurnal hari itu bisa langsung ditandatangani pada hari yang sama.'],
+                'weekly' => ['Seminggu sekali', 'Semua jurnal Senin sampai Minggu ditandatangani sekaligus, mulai hari Minggu.'],
+                'monthly' => ['Sebulan sekali', 'Semua jurnal satu bulan ditandatangani sekaligus di akhir bulan.'],
+            ] as $value => [$label, $help])
+                <label class="flex items-start gap-2 text-sm py-1">
+                    <input type="radio" name="mentor_signoff_frequency" value="{{ $value }}" class="mt-1" @checked(old('mentor_signoff_frequency', $school->mentor_signoff_frequency) === $value)>
+                    <span><strong>{{ $label }}</strong><span class="block text-muted">{{ $help }}</span></span>
+                </label>
+            @endforeach
+        </fieldset>
 
         <hr class="border-border">
 

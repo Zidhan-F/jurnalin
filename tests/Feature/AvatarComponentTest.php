@@ -20,8 +20,8 @@ class AvatarComponentTest extends TestCase
         $bagas = $this->userByEmail('siswa.bagas@smkn1par-bdg.sch.id');
 
         TenantContext::runInSchoolScope($nadia->school_id, function () use ($nadia, $bagas): void {
-            $this->assertStringContainsString('student-female.svg', Blade::render('<x-avatar :user="$u" />', ['u' => $nadia]));
-            $this->assertStringContainsString('student-male.svg', Blade::render('<x-avatar :user="$u" />', ['u' => $bagas]));
+            $this->assertStringContainsString('student-female.webp', Blade::render('<x-avatar :user="$u" />', ['u' => $nadia]));
+            $this->assertStringContainsString('student-male.webp', Blade::render('<x-avatar :user="$u" />', ['u' => $bagas]));
         });
     }
 

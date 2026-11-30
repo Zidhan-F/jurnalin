@@ -4,7 +4,7 @@
 <div class="page-head">
     <div>
         <h1>Lapor ke Guru</h1>
-        <p>Laporkan kendala, kecelakaan kerja, atau perlakuan tidak pantas. Laporan sensitif langsung ke admin sekolah dan tidak diteruskan ke pihak yang dilaporkan.</p>
+        <p>Laporkan kendala atau perlakuan tidak pantas. Laporan sensitif langsung ke admin.</p>
     </div>
 </div>
 

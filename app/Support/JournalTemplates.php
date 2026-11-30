@@ -40,12 +40,6 @@ final class JournalTemplates
         return $packs;
     }
 
-    /** @return list<array{key:string,title:string,description:string,objective:string}> */
-    public static function flat(?string $major): array
-    {
-        return collect(self::forMajor($major))->flatMap(fn ($p) => $p['items'])->values()->all();
-    }
-
     /** Aktivitas yang pernah ditulis siswa (unik per judul), untuk diisi ulang lalu disesuaikan. */
     public static function recent(string $studentId, int $limit = 5): array
     {

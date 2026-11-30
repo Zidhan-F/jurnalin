@@ -4,12 +4,22 @@
 <div class="page-head">
     <div>
         <h1>Notifikasi</h1>
-        <p>Pemberitahuan pengajuan, revisi, persetujuan, dan izin. Isi singkat, tanpa nilai atau data sensitif.</p>
+        <p>Kabar terbaru tentang jurnal, izin, dan nilai.</p>
     </div>
     @if($notifications->whereNull('read_at')->isNotEmpty())
         <form method="POST" action="{{ route('notifications.read-all') }}">@csrf<button class="btn btn-outline btn-sm">Tandai semua dibaca</button></form>
     @endif
 </div>
+
+@if(\App\Support\WebPushSender::enabled())
+    <section class="card stack-sm mb-4" x-data="pushToggle(@js(config('services.webpush.public_key')), @js(csrf_token()))" x-show="supported" x-cloak>
+        <h2 class="section-title">Notifikasi di HP</h2>
+        <p class="hint">Pengingat presensi, jurnal, dan pemeriksaan muncul di HP walaupun Jurnalin tidak dibuka.</p>
+        <button type="button" class="btn btn-outline btn-sm self-start" @click="toggle()" :disabled="busy" :aria-pressed="on"
+            x-text="busy ? 'Memproses...' : (on ? 'Matikan di perangkat ini' : 'Aktifkan di perangkat ini')"></button>
+        <p role="status" class="hint" x-text="note"></p>
+    </section>
+@endif
 
 @if($notifications->isEmpty())
     <div class="empty">Belum ada notifikasi. Pemberitahuan baru muncul di sini saat ada jurnal, izin, atau tindak lanjut yang perlu Anda lihat.</div>

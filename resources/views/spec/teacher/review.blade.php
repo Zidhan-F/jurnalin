@@ -4,7 +4,7 @@
 <div class="page-head">
     <div>
         <h1>Jurnal yang perlu diperiksa</h1>
-        <p>Antrean jurnal siswa bimbingan, dikelompokkan sesuai jadwal periksa Anda. Persetujuan mengunci isi jurnal; pembukaan ulang hanya dengan alasan dan tercatat.</p>
+        <p>Jurnal siswa yang menunggu diperiksa.</p>
     </div>
 </div>
 
@@ -17,7 +17,7 @@
                     Anda memeriksa setiap hari dan menerima notifikasi untuk setiap jurnal baru.
                 @else
                     Pemeriksaan berikutnya: <strong class="text-ink">{{ $isDue ? 'hari ini' : $nextCheck->translatedFormat('l, d M Y') }}</strong>{{ $lastReviewed ? ' ('.\App\Support\ReviewSchedule::intervalDays($frequency).' hari sejak pemeriksaan terakhir '.$lastReviewed->translatedFormat('d M').')' : '' }}.
-                    Jadwal dihitung bergulir, tidak terikat hari tertentu, jadi cocok untuk tempat PKL yang buka Sabtu-Minggu. Notifikasi per jurnal dimatikan; ringkasan dikirim saat jadwal tiba.
+                    Dihitung dari pemeriksaan terakhir, tidak terikat hari. Notifikasi per jurnal dimatikan; ringkasan dikirim saat jadwal tiba.
                 @endif
             </p>
         </div>
@@ -46,6 +46,16 @@
     <button class="btn btn-navy">Terapkan</button>
 </form>
 
+@if($mentorSigned->isNotEmpty())
+    <form method="POST" action="/teacher/journals/bulk-approve" class="callout callout-ok flex flex-wrap items-center justify-between gap-2 mb-4"
+        onsubmit="return confirm('Setujui {{ $mentorSigned->count() }} jurnal yang sudah ditandatangani pembimbing industri?')">
+        @csrf
+        @foreach($mentorSigned as $id)<input type="hidden" name="journal_ids[]" value="{{ $id }}">@endforeach
+        <span><strong>{{ $mentorSigned->count() }} jurnal sudah ditandatangani pembimbing industri.</strong> Isinya tidak berubah sejak ditandatangani.</span>
+        <button class="btn btn-primary btn-sm">Setujui semuanya</button>
+    </form>
+@endif
+
 <form id="bulk-approve" method="POST" action="/teacher/journals/bulk-approve" class="flex flex-wrap items-center gap-2 mb-4">
     @csrf
     <span class="hint">Batch hanya untuk jurnal yang sudah Anda baca dan centang. Gunakan "Sudah saya baca semua" per kelompok setelah membaca seluruh isinya.</span>
@@ -68,7 +78,10 @@
                 <h2 class="font-bold">{{ $journal->activity_title }}</h2>
                 <p class="text-sm font-medium text-navy">{{ $journal->student->user->name }} · {{ $journal->placement->company->name }}</p>
             </div>
-            <span class="badge {{ $journal->status === \App\Enums\JournalStatus::Approved ? 'badge-ok' : 'badge-warn' }}">{{ $journal->status->label() }}</span>
+            <span class="flex flex-wrap gap-1">
+                @if($mentorSigned->contains($journal->id))<span class="badge badge-ok">Ditandatangani pembimbing industri</span>@endif
+                <span class="badge {{ $journal->status === \App\Enums\JournalStatus::Approved ? 'badge-ok' : 'badge-warn' }}">{{ $journal->status->label() }}</span>
+            </span>
         </div>
         <p class="whitespace-pre-line">{{ $journal->activity_description }}</p>
         <dl class="kv">
@@ -81,7 +94,7 @@
             <div class="flex flex-wrap gap-1">@foreach($journal->objectives as $o)<span class="badge {{ $o->pivot->status === 'verified' ? 'badge-ok' : '' }}">{{ $o->code }} {{ $o->pivot->status === 'verified' ? 'terverifikasi' : 'diklaim' }}</span>@endforeach</div>
         @endif
         @if($journal->photos())
-            <div class="flex flex-wrap gap-2">@foreach($journal->photos() as $photo)<a href="/media/{{ $photo }}" target="_blank"><img src="/media/{{ $photo }}" alt="Foto kegiatan {{ $loop->iteration }}" class="h-24 rounded-md border border-border object-cover"></a>@endforeach</div>
+            <div class="flex flex-wrap gap-2">@foreach($journal->photos() as $photo)<a href="/media/{{ $photo }}" target="_blank"><img src="/media/{{ $photo }}" alt="Foto kegiatan {{ $loop->iteration }}" width="128" height="96" loading="lazy" decoding="async" class="h-24 w-auto rounded-md border border-border object-cover"></a>@endforeach</div>
         @endif
 
         @if($journal->status === \App\Enums\JournalStatus::Submitted)

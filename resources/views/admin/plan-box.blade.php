@@ -7,12 +7,12 @@
     $studentMonths = $upgradeRows->sum(fn ($r) => $r['students'] * $r['months']);
     $upgradeTotal = $studentMonths * $diffRate;
 @endphp
-<section class="plan-box" aria-labelledby="judul-paket">
-    <div class="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="judul-paket" class="text-xl font-bold">Paket sekolah</h2>
-        <p class="font-semibold">Sekarang: {{ $current->label() }}</p>
-    </div>
-
+<details class="card plan-box" aria-labelledby="judul-paket" @if($errors->hasAny(['quote', 'proof', 'plan', 'confirm_downgrade']) || $pendingUpgrade) open @endif>
+    <summary class="flex flex-wrap items-center justify-between gap-2 min-h-11">
+        <span id="judul-paket" class="font-semibold">Paket: {{ $current->label() }}@if($current->price()) <span class="font-normal text-muted">· {{ $current->formattedPrice() }}/siswa/bulan</span>@endif</span>
+        <span class="link text-sm">{{ $current === SchoolPlan::Free ? 'Lihat paket' : 'Ganti paket' }}</span>
+    </summary>
+    <div class="stack-sm mt-3">
     <div class="plan-options">
         @foreach([SchoolPlan::Regular, SchoolPlan::Pro] as $option)
             <div class="plan-option" @if($option === $current) data-current @endif>
@@ -22,7 +22,7 @@
                         @if($option === SchoolPlan::Pro)
                             Semua fitur Reguler, ditambah {{ implode(', ', array_map('lcfirst', \App\Support\Features::PRO)) }}, dan rekap Hubin.
                         @else
-                            Absen, jurnal harian, validasi guru, nilai akhir, dan PDF ber-kop sekolah.
+                            Absen, jurnal, validasi guru, nilai akhir, dan PDF ber-kop sekolah.
                         @endif
                     </small>
                     @if($option === $current)<small class="font-semibold text-ink">Paket aktif</small>@endif
@@ -32,7 +32,7 @@
     </div>
 
     @if($current === SchoolPlan::Free)
-        <p class="text-muted">Sekolah masih dalam uji coba gratis. Hubungi <a class="document-link" href="{{ route('contact') }}">Admin Jurnalin</a> untuk memilih paket berbayar.</p>
+        <p class="text-muted">Sekolah masih uji coba gratis. <a class="document-link" href="{{ route('contact') }}">Hubungi Admin Jurnalin</a> untuk memilih paket.</p>
     @elseif($pendingUpgrade)
         <p class="callout callout-warn">Bukti transfer selisih {{ $rp($pendingUpgrade->amount()) }} sedang diperiksa Admin Jurnalin. Paket berubah menjadi Pro setelah diverifikasi.</p>
     @elseif($current === SchoolPlan::Pro && $school->scheduled_plan)
@@ -45,7 +45,7 @@
             <summary class="document-link">Turun ke Reguler</summary>
             <form method="POST" action="{{ route('admin.plan.downgrade') }}" class="grid gap-3 justify-items-start pt-3">
                 @csrf
-                <p class="text-muted">Bila ada periode yang sudah dibayar dengan tarif Pro, fitur Pro tetap aktif sampai periode itu selesai, lalu paket otomatis menjadi Reguler. Tidak ada pengembalian dana. Periode berikutnya dibayar dengan tarif Reguler.</p>
+                <p class="text-muted">Fitur Pro tetap aktif sampai tagihan Pro yang sudah dibayar selesai, lalu otomatis menjadi Reguler. Tidak ada pengembalian dana.</p>
                 <label class="flex min-h-12 items-center gap-3"><input type="checkbox" name="confirm_downgrade" value="1" required> Saya mengerti fitur Pro akan berhenti setelah tanggal itu.</label>
                 <button class="primary-link min-h-12">Turun ke Reguler</button>
             </form>
@@ -53,14 +53,14 @@
     @elseif($upgradeRows->isEmpty())
         <form method="POST" action="{{ route('admin.plan.upgrade') }}" class="grid gap-2 justify-items-start">
             @csrf
-            <p class="text-muted">Belum ada periode yang sedang berjalan, jadi paket langsung berubah. Periode berikutnya dibayar dengan tarif Pro.</p>
+            <p class="text-muted">Langsung berlaku. Tagihan berikutnya memakai tarif Pro.</p>
             <button class="primary-link min-h-12">Naik ke Pro sekarang</button>
         </form>
     @else
         <details class="plan-change" @if($errors->hasAny(['quote', 'proof'])) open @endif>
             <summary class="document-link">Naik ke Pro</summary>
             <div class="grid gap-3 pt-3">
-                <p class="text-muted">Periode berikut sudah dibayar dengan tarif Reguler. Untuk sisa waktunya, sekolah membayar selisih {{ $rp($diffRate) }} per siswa per bulan. Paket berubah menjadi Pro setelah Admin Jurnalin memverifikasi bukti transfer.</p>
+                <p class="text-muted">Bayar selisih {{ $rp($diffRate) }} per siswa per bulan untuk sisa waktu yang sudah dibayar. Paket berubah setelah bukti diperiksa.</p>
                 <ul class="plan-diff">
                     @foreach($upgradeRows as $row)
                         <li><span>{{ $row['group']->name }}</span><span class="tabular-nums">{{ $row['students'] }} siswa × {{ $row['months'] }} bulan × {{ $rp($diffRate) }}</span></li>
@@ -71,7 +71,7 @@
                 <form method="POST" enctype="multipart/form-data" action="{{ route('admin.plan.upgrade') }}" class="grid justify-items-start gap-3">
                     @csrf
                     <input type="hidden" name="quote" value="{{ $upgradeTotal }}">
-                    <label class="grid max-w-full gap-1">Bukti transfer selisih (PDF, JPG, atau PNG, maksimal 4 MB)
+                    <label class="grid max-w-full gap-1">Bukti transfer selisih (foto atau PDF, maks. 4 MB)
                         <input class="min-h-12 max-w-full" type="file" name="proof" accept="application/pdf,image/jpeg,image/png" required>
                     </label>
                     <button class="primary-link min-h-12">Kirim bukti dan naik ke Pro</button>
@@ -79,4 +79,5 @@
             </div>
         </details>
     @endif
-</section>
+    </div>
+</details>

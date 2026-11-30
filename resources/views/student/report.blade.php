@@ -14,7 +14,7 @@
             <div class="progress-ring" style="--value: {{ $weeks['percent'] }}" role="img" aria-label="Progres {{ $weeks['percent'] }} persen"><span>{{ $weeks['percent'] }}%</span></div>
             <dl class="grid gap-1 text-sm">
                 <div><dt class="inline text-muted">Minggu:</dt> <dd class="inline font-semibold tabular-nums">{{ $weeks['current'] }} dari {{ $weeks['total'] }}</dd></div>
-                <div><dt class="inline text-muted">Hari hadir:</dt> <dd class="inline font-semibold tabular-nums">{{ $attendedCount }} dari {{ $placement->pklPeriod->min_required_days }}</dd></div>
+                <div><dt class="inline text-muted">Hari hadir:</dt> <dd class="inline font-semibold tabular-nums">{{ $attendedCount }} dari {{ $placement->requiredDays() }}</dd></div>
                 <div><dt class="inline text-muted">Jurnal disetujui:</dt> <dd class="inline font-semibold tabular-nums">{{ $approvedJournals }}</dd></div>
             </dl>
         </div>

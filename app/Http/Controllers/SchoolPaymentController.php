@@ -35,8 +35,8 @@ final class SchoolPaymentController extends Controller
         if ($period) {
             $action->syncPeriodGroup($school, $period);
         }
-        $months = $period ? count($period->billingCycles()) : 0;
-        $groups = BillingGroup::where('pkl_period_id', $period?->id)->withCount('members')->orderBy('name')->get();
+        $months = $period ? $period->term()->months() : 0;
+        $groups = BillingGroup::where('pkl_period_id', $period?->id)->with('period')->withCount('members')->orderBy('term_start')->orderBy('name')->get();
         $payments = SchoolPayment::where('pkl_period_id', $period?->id)->with('group')->latest()->get();
         $today = now($school->timezone)->toDateString();
 
@@ -57,7 +57,7 @@ final class SchoolPaymentController extends Controller
         $teacherId = $kind === 'teacher' ? Teacher::query()->findOrFail($value)->id : null;
         $action->create($request->user(), $period, $data['name'], $class, $teacherId);
 
-        return back()->with('status', 'Grup siswa sudah dibuat.');
+        return back()->with('status', 'Tagihan periode sudah dibuat.');
     }
 
     public function upgradePlan(Request $request, ChangeSchoolPlanAction $action): RedirectResponse
@@ -82,7 +82,7 @@ final class SchoolPaymentController extends Controller
         $request->validate(['confirm_stop' => ['accepted']]);
         $action->stop($request->user(), $group);
 
-        return back()->with('status', $group ? "Akses grup {$group->name} telah dinonaktifkan." : 'Akses semua grup di sekolah telah dinonaktifkan.')->with('status_popup', true);
+        return back()->with('status', $group ? "Akses {$group->name} telah dinonaktifkan." : 'Akses seluruh sekolah telah dinonaktifkan.')->with('status_popup', true);
     }
 
     public function submit(Request $request, BillingGroup $group, SubmitPaymentAction $action): RedirectResponse
@@ -128,8 +128,9 @@ final class SchoolPaymentController extends Controller
             }
             if ($group && $payment->status === 'verified') {
                 $today = CarbonImmutable::today($school->timezone);
-                $start = $today->max(CarbonImmutable::parse($group->period->start_date->toDateString(), $school->timezone));
-                $group->grant($start, $group->period->accessEndsFrom($start));
+                $term = $group->term();
+                $start = $today->max(CarbonImmutable::parse($term->start->toDateString(), $school->timezone));
+                $group->grant($start, $term->accessEndsFrom($start));
             }
             AuditLog::record('payment.'.$payment->status, $payment, ['amount' => $payment->amount(), 'note' => $payment->review_note]);
         });

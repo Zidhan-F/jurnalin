@@ -46,7 +46,7 @@
             <td>Guru Pembimbing</td>
             <td>: {{ $placement->teacher->user->name }}</td>
             <td>Periode</td>
-            <td>: {{ $placement->pklPeriod->start_date->format('d/m/Y') }} s/d {{ $placement->pklPeriod->end_date->format('d/m/Y') }}</td>
+            <td>: {{ $placement->term()->start->format('d/m/Y') }} s/d {{ $placement->term()->end->format('d/m/Y') }}</td>
         </tr>
     </table>
 
@@ -73,7 +73,7 @@
                 <td>{{ $lateCount }} hari</td>
                 <td>{{ $sickCount }} hari</td>
                 <td>{{ $permCount }} hari</td>
-                <td>{{ $presentCount + $lateCount }} / {{ $placement->pklPeriod->min_required_days }} hari target</td>
+                <td>{{ $presentCount + $lateCount }} / {{ $placement->requiredDays() }} hari target</td>
             </tr>
         </tbody>
     </table>

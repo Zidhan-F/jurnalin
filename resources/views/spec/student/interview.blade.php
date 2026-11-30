@@ -4,7 +4,7 @@
 <div class="page-head">
     <div>
         <h1>Latihan wawancara</h1>
-        <p>Latih cara menceritakan pengalaman PKL. Pertanyaan disusun dari proyek dan jurnal Anda. Umpan balik hanya tentang kejelasan cerita, bukan nilai atau prediksi diterima kerja.</p>
+        <p>Latihan menceritakan pengalaman PKL Anda.</p>
     </div>
 </div>
 @foreach($questions as $q)

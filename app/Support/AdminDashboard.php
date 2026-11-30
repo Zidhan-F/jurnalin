@@ -117,12 +117,12 @@ final class AdminDashboard
     {
         $nearEnd = $today->toDateString() >= CarbonImmutable::parse($period->end_date->toDateString())->subDays(self::ASSESSMENT_WINDOW_DAYS)->toDateString();
 
-        return Placement::query()->where('pkl_period_id', $period->id)
+        return Placement::query()->with(['pklPeriod', 'group'])->where('pkl_period_id', $period->id)
             ->whereIn('status', [PlacementStatus::Active, PlacementStatus::Completed])
             ->whereDoesntHave('assessment', fn ($q) => $q->whereNotNull('finalized_at'))
             ->withCount(['attendances as attended' => fn ($q) => $q->whereIn('status', self::PRESENT)])
             ->get()
-            ->filter(fn (Placement $p) => $nearEnd || $p->attended >= $period->min_required_days)
+            ->filter(fn (Placement $p) => $nearEnd || $p->attended >= $p->requiredDays())
             ->count();
     }
 

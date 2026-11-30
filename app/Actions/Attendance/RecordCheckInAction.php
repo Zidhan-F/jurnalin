@@ -8,6 +8,7 @@ use App\Enums\AttendanceStatus;
 use App\Enums\PlacementStatus;
 use App\Models\Attendance;
 use App\Models\Placement;
+use App\Support\OfflineCapture;
 use App\ValueObjects\Coordinates;
 use Carbon\CarbonImmutable;
 use DomainException;
@@ -32,6 +33,7 @@ final class RecordCheckInAction
         ?string $exceptionReason = null,
         ?AttendanceStatus $leaveStatus = null,
         ?string $deviceHash = null,
+        ?string $capturedAt = null,
     ): Attendance {
         if ($placement->status !== PlacementStatus::Active) {
             throw new DomainException('Penempatan PKL tidak berstatus aktif.');
@@ -40,6 +42,13 @@ final class RecordCheckInAction
         $school = $placement->school;
         $period = $placement->pklPeriod;
         $nowLocal = CarbonImmutable::now($school->timezone);
+        // Kiriman offline: pakai waktu pengambilan bila masih hari yang sama dan paling lama 3 jam lalu.
+        $sentLate = false;
+        $captured = OfflineCapture::time($capturedAt, $nowLocal);
+        if ($captured !== null) {
+            $sentLate = $captured->diffInMinutes($nowLocal) > OfflineCapture::REVIEW_AFTER_MINUTES;
+            $nowLocal = $captured;
+        }
         $todayDate = $nowLocal->toDateString();
 
         $existing = Attendance::query()
@@ -135,6 +144,10 @@ final class RecordCheckInAction
             if ($lastDevice !== null && $lastDevice !== $deviceHash) {
                 $flags[] = 'device_changed';
             }
+        }
+
+        if ($sentLate) {
+            $flags[] = 'sent_late';
         }
 
         $scheduledStart = CarbonImmutable::parse("{$todayDate} {$placement->work_start_time}", $school->timezone);

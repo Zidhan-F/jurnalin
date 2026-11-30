@@ -144,10 +144,10 @@ Route::middleware(['auth', 'tenant.context'])->group(function (): void {
     // 4. SISWA PKL (MOBILE PWA)
     Route::prefix('student')->middleware('role:student')->name('student.')->group(function (): void {
         Route::get('/', [StudentController::class, 'home'])->name('home');
-        Route::post('/check-in', [StudentController::class, 'checkIn'])->name('check-in');
-        Route::post('/check-out', [StudentController::class, 'checkOut'])->name('check-out');
+        Route::post('/check-in', [StudentController::class, 'checkIn'])->middleware(\App\Http\Middleware\OutboxJsonMiddleware::class)->name('check-in');
+        Route::post('/check-out', [StudentController::class, 'checkOut'])->middleware(\App\Http\Middleware\OutboxJsonMiddleware::class)->name('check-out');
         Route::get('/journals', [StudentController::class, 'journals'])->name('journals');
-        Route::post('/journals', [StudentController::class, 'storeJournal'])->name('journals.store');
+        Route::post('/journals', [StudentController::class, 'storeJournal'])->middleware(\App\Http\Middleware\OutboxJsonMiddleware::class)->name('journals.store');
         Route::get('/profile', [StudentController::class, 'profile'])->name('profile');
         Route::get('/presensi', [StudentController::class, 'attendance'])->name('attendance');
         Route::get('/laporan', [StudentController::class, 'report'])->name('report');

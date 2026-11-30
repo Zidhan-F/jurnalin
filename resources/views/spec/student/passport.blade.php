@@ -4,7 +4,7 @@
 <div class="page-head">
     <div>
         <h1>Paspor Kompetensi</h1>
-        <p>E-portofolio dari PKL: pengalaman, Bukti Kerja, capaian TP, nilai, dan hasil UKK. Privat sampai Anda menerbitkannya. Anda bisa mencabut tautan kapan saja.</p>
+        <p>Portofolio PKL Anda. Privat sampai Anda bagikan.</p>
     </div>
 </div>
 

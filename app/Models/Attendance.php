@@ -88,6 +88,7 @@ class Attendance extends Model
         'low_accuracy' => 'Akurasi GPS rendah',
         'distance_jump' => 'Lompatan jarak tidak wajar',
         'device_changed' => 'Perangkat berganti',
+        'sent_late' => 'Dikirim tertunda (offline)',
     ];
 
     public function isFlagged(): bool

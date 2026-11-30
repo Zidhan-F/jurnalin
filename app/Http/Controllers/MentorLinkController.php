@@ -22,7 +22,7 @@ final class MentorLinkController extends Controller
         $placement->forceFill([
             'mentor_link_hash' => hash('sha256', $token),
             'mentor_link_token' => $token,
-            'mentor_link_expires_at' => $placement->pklPeriod->end_date->copy()->endOfDay()->addDays(config('jurnalin.mentor_link_grace_days')),
+            'mentor_link_expires_at' => \Carbon\Carbon::parse($placement->termEnd())->endOfDay()->addDays(config('jurnalin.mentor_link_grace_days')),
         ])->save();
         AuditLog::record('mentor_link.created', $placement, ['student' => $placement->student->user->name]);
 

@@ -93,7 +93,7 @@ final class SetTenantContextMiddleware
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
-            return redirect('/login')->withErrors(['email' => 'Akses grup berubah atau belum aktif. Hubungi admin sekolah untuk memeriksa akses Anda.']);
+            return redirect('/login')->withErrors(['email' => 'Akses periode Anda berubah atau belum aktif. Hubungi admin sekolah untuk memeriksa akses Anda.']);
         }
 
         $activePlacements = array_merge($full, $grace);

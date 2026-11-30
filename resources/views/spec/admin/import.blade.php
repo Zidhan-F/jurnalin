@@ -4,7 +4,7 @@
 <div class="page-head">
     <div>
         <h1>Impor data siswa, guru, dan penempatan</h1>
-        <p>Unggah template Excel Jurnalin atau ekspor Dapodik. Sistem memvalidasi kolom, menandai duplikat dan baris bermasalah, lalu menampilkan pratinjau. Data yang sudah ada tidak pernah ditimpa. Berkas tidak disimpan setelah diproses.</p>
+        <p>Unggah Excel atau ekspor Dapodik. Cek pratinjau dulu; data lama tidak ditimpa.</p>
     </div>
 </div>
 

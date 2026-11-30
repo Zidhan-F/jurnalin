@@ -44,6 +44,24 @@
             @endforeach
         </section>
 
+        @if($canAct)
+            <section class="card stack-sm">
+                <h2 class="section-title">Tautan pantau orang tua</h2>
+                <p class="hint">Orang tua bisa melihat kehadiran dan judul jurnal tanpa akun. Tanpa foto, lokasi, atau nilai.@if($student->parent_phone) Orang tua juga dapat WA bila siswa belum presensi.@endif</p>
+                @if(session('guardian_link'))
+                    <label class="hint" for="guardian-url">Salin dan kirim tautan ini (hanya tampil sekali)</label>
+                    <input id="guardian-url" class="field" readonly value="{{ session('guardian_link')['url'] }}" onfocus="this.select()">
+                    <a class="btn btn-outline btn-sm self-start" target="_blank" rel="noopener" href="{{ session('guardian_link')['wa'] }}">Kirim via WA</a>
+                @endif
+                <div class="flex flex-wrap gap-2">
+                    <form method="POST" action="{{ route('guardian.store', $placement) }}" @if($student->guardian_link_hash) onsubmit="return confirm('Buat tautan baru? Tautan lama tidak berlaku lagi.')" @endif>@csrf<button class="btn btn-outline btn-sm">{{ $student->guardian_link_hash ? 'Buat tautan baru' : 'Buat tautan orang tua' }}</button></form>
+                    @if($student->guardian_link_hash)
+                        <form method="POST" action="{{ route('guardian.destroy', $placement) }}">@csrf<button class="btn btn-sm link text-danger">Cabut tautan</button></form>
+                    @endif
+                </div>
+            </section>
+        @endif
+
         <section class="card stack-sm">
             <h2 class="section-title">Persetujuan wali</h2>
             @if(! $student->isMinor())

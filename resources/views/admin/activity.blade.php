@@ -4,7 +4,7 @@
 <div class="space-y-6">
     <div>
         <h1 class="text-2xl font-bold text-ink">Log aktivitas</h1>
-        <p class="text-sm text-muted mt-1">Siapa menyetujui jurnal, mengubah nilai, mereset sandi, atau mengunduh data, dan kapan. Menampilkan 200 catatan terbaru. Catatan tidak bisa diubah atau dihapus.</p>
+        <p class="text-sm text-muted mt-1">Siapa melakukan apa dan kapan. 200 catatan terbaru, tidak bisa diubah.</p>
     </div>
 
     @if($logs->isEmpty())

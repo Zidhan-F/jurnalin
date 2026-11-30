@@ -25,7 +25,7 @@ class StudentPanelTest extends TestCase
         $this->seed();
         $html = $this->actingAs($this->userByEmail(self::NADIA))->get('/student')->assertOk()
             ->assertSee('Halo, Nadia!')->assertSee('Presensi Hari Ini')->assertSee('Progres PKL')->assertSee('Minggu ke-')
-            ->assertSee('Aktivitas terbaru')->assertSee('student-female.svg', false)->assertSee('Tulis Jurnal')
+            ->assertSee('Aktivitas terbaru')->assertSee('student-female.webp', false)->assertSee('Tulis Jurnal')
             ->assertSee('href="'.route('student.attendance').'"', false)->getContent();
 
         $this->assertStringNotContainsString('action="/student/check-in"', $html, 'Formulir absen pindah ke halaman Presensi.');
@@ -34,7 +34,7 @@ class StudentPanelTest extends TestCase
     public function test_male_student_gets_male_mascot(): void
     {
         $this->seed();
-        $this->actingAs($this->userByEmail('siswa.bagas@smkn1par-bdg.sch.id'))->get('/student')->assertOk()->assertSee('student-male.svg', false);
+        $this->actingAs($this->userByEmail('siswa.bagas@smkn1par-bdg.sch.id'))->get('/student')->assertOk()->assertSee('student-male.webp', false);
     }
 
     public function test_check_in_works_from_presensi_page(): void
@@ -128,7 +128,7 @@ class StudentPanelTest extends TestCase
     public function test_home_hero_uses_full_body_mascot(): void
     {
         $this->seed();
-        $this->actingAs($this->userByEmail(self::NADIA))->get('/student')->assertOk()->assertSee('mascot-female.svg', false);
-        $this->actingAs($this->userByEmail('siswa.bagas@smkn1par-bdg.sch.id'))->get('/student')->assertOk()->assertSee('mascot-male.svg', false);
+        $this->actingAs($this->userByEmail(self::NADIA))->get('/student')->assertOk()->assertSee('student-hero-female.webp', false);
+        $this->actingAs($this->userByEmail('siswa.bagas@smkn1par-bdg.sch.id'))->get('/student')->assertOk()->assertSee('student-hero-male.webp', false);
     }
 }

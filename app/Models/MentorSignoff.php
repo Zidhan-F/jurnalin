@@ -14,6 +14,33 @@ class MentorSignoff extends Model
 {
     use BelongsToSchool, HasUuids, \App\Models\Concerns\RespectsGroupAccess;
 
+    /** Nilai singkat per rentang tanda tangan: tiga aspek, tiga pilihan. */
+    public const RATING_ASPECTS = ['sikap' => 'Sikap', 'kerja' => 'Hasil kerja', 'hadir' => 'Kedisiplinan'];
+
+    public const RATING_SCORES = ['kurang' => 65, 'baik' => 80, 'sangat_baik' => 92];
+
+    public const RATING_LABELS = ['kurang' => 'Perlu dibina', 'baik' => 'Baik', 'sangat_baik' => 'Sangat baik'];
+
+    /**
+     * Rata-rata nilai singkat dari semua tanda tangan (skala 0-100), per aspek.
+     *
+     * @param  iterable<self>  $signoffs
+     * @return array<string, float>
+     */
+    public static function averageRatings(iterable $signoffs): array
+    {
+        $scores = [];
+        foreach ($signoffs as $signoff) {
+            foreach ((array) $signoff->ratings as $aspect => $choice) {
+                if (isset(self::RATING_SCORES[$choice], self::RATING_ASPECTS[$aspect])) {
+                    $scores[$aspect][] = self::RATING_SCORES[$choice];
+                }
+            }
+        }
+
+        return array_map(fn ($list) => round(array_sum($list) / count($list), 1), $scores);
+    }
+
     protected $fillable = [
         'school_id',
         'placement_id',
@@ -28,6 +55,8 @@ class MentorSignoff extends Model
         'ip',
         'user_agent',
         'signed_at',
+        'ratings',
+        'recruit_interest',
     ];
 
     protected function casts(): array
@@ -38,6 +67,8 @@ class MentorSignoff extends Model
             'journal_ids' => 'array',
             'attendance_summary' => 'array',
             'signed_at' => 'datetime',
+            'ratings' => 'array',
+            'recruit_interest' => 'boolean',
         ];
     }
 

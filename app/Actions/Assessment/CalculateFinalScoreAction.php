@@ -59,7 +59,7 @@ final class CalculateFinalScoreAction
             ->whereIn('status', [AttendanceStatus::Present->value, AttendanceStatus::Late->value])
             ->count();
 
-        $requiredDays = max(1, (int) $period->min_required_days);
+        $requiredDays = $placement->requiredDays();
         $attendanceScore = round(min(100.0, ($attendedDays / $requiredDays) * 100.0), 2);
 
         $finalScore = $rubric->calculateFinalScore($industryAverage, $schoolAverage, $attendanceScore);

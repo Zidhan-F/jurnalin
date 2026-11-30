@@ -19,7 +19,7 @@ use Illuminate\Support\Collection;
  */
 final class MentorSignoffPeriods
 {
-    public const FREQUENCY_LABELS = ['daily' => 'per hari', 'weekly' => 'per minggu', 'monthly' => 'per bulan'];
+    public const FREQUENCY_LABELS = ['daily' => 'setiap hari', 'weekly' => 'seminggu sekali', 'monthly' => 'sebulan sekali'];
 
     /** @return array{0: CarbonImmutable, 1: CarbonImmutable} */
     public static function bounds(CarbonImmutable $date, string $frequency): array

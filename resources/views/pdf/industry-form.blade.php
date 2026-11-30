@@ -8,7 +8,7 @@
         <tr><td style="width:22%">Nama siswa</td><td>: <strong>{{ $placement->student->user->name }}</strong> ({{ $placement->student->class_name }})</td></tr>
         <tr><td>Program keahlian</td><td>: {{ $placement->student->major }}</td></tr>
         <tr><td>Tempat PKL / divisi</td><td>: {{ $placement->company->name }} / {{ $placement->department_divisi ?: '-' }}</td></tr>
-        <tr><td>Periode</td><td>: {{ $placement->pklPeriod->start_date->format('d/m/Y') }} s.d. {{ $placement->pklPeriod->end_date->format('d/m/Y') }}</td></tr>
+        <tr><td>Periode</td><td>: {{ $placement->term()->start->format('d/m/Y') }} s.d. {{ $placement->term()->end->format('d/m/Y') }}</td></tr>
     </table>
     <p>Isi nilai 0 sampai 100 untuk setiap aspek. Tulis <strong>TDN</strong> (tidak dapat dinilai) bila kemampuan tersebut tidak Anda amati.</p>
     <table class="grid">

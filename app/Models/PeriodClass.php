@@ -15,7 +15,12 @@ class PeriodClass extends Model
 {
     use BelongsToSchool, HasUuids;
 
-    protected $fillable = ['school_id', 'pkl_period_id', 'name', 'major'];
+    protected $fillable = ['school_id', 'pkl_period_id', 'name', 'major', 'period_term_id'];
+
+    public function periodTerm(): BelongsTo
+    {
+        return $this->belongsTo(PeriodTerm::class);
+    }
 
     public function period(): BelongsTo
     {

@@ -4,9 +4,10 @@
 
 @section('content')
 <div class="mentor-intro">
+    <x-role-character :role="$grant->purpose === 'examiner' ? 'examiner' : 'mentor'" class="mb-2" />
     <p class="hint">{{ $grant->school->name }}</p>
     <h1>Halo, {{ $grant->contact->name }}</h1>
-    <p class="hint">Tautan berlaku sampai {{ $grant->expires_at->timezone($grant->school->timezone)->format('d/m/Y') }}. Anda hanya melihat peserta yang ditugaskan kepada Anda.</p>
+    <p class="hint">Berlaku sampai {{ $grant->expires_at->timezone($grant->school->timezone)->format('d/m/Y') }}.</p>
 </div>
 
 @if($grant->purpose === 'examiner' && $session)

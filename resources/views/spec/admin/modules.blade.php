@@ -4,7 +4,7 @@
 <div class="page-head">
     <div>
         <h1>Modul & alur sekolah</h1>
-        <p>Jurnal, presensi, review, nilai akhir dasar, dan PDF standar selalu tersedia. Modul tambahan diaktifkan oleh tim Jurnalin sesuai paket. Menonaktifkan modul tidak menghapus data.</p>
+        <p>Fitur dasar selalu aktif. Fitur tambahan diaktifkan tim Jurnalin.</p>
     </div>
 </div>
 

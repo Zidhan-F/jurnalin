@@ -84,9 +84,7 @@ final class TeacherController extends Controller
 
         $pendingLeaves = \App\Models\LeaveRequest::query()->with(['student.user', 'placement.company'])
             ->whereIn('placement_id', $placementIds)->where('status', 'submitted')->orderBy('start_date')->get();
-        $presentToday = Attendance::query()->whereIn('placement_id', $placementIds)->whereDate('attendance_date', $todayDate)
-            ->get()->groupBy(fn ($a) => $a->status->label())->map->count();
-
+        // Dashboard dibuat ringan: hanya data untuk daftar tugas, tanpa grafik dan angka ringkasan.
         return view('teacher.index', [
             'school' => $school,
             'teacher' => $teacher,
@@ -96,11 +94,7 @@ final class TeacherController extends Controller
             'pendingJournals' => $pendingJournals,
             'pendingExceptions' => $pendingExceptions,
             'pendingLeaves' => $pendingLeaves,
-            'presentToday' => $presentToday,
             'alerts' => \App\Support\PklMonitor::alerts($placements, $todayDate)->take(8),
-            'weekly' => \App\Support\PklMonitor::weekly($placements, $todayDate),
-            'progress' => \App\Support\TeacherDashboard::progress($teacher, $todayDate),
-            'recentJournals' => \App\Support\TeacherDashboard::recentJournals($teacher),
         ]);
     }
 
@@ -194,6 +188,8 @@ final class TeacherController extends Controller
             'school' => $request->user()->school,
             'teacher' => $teacher,
             'placements' => $placements,
+            'mentorEvaluations' => \App\Models\MentorEvaluation::query()->with('contact')->whereIn('placement_id', $placements->pluck('id'))
+                ->where('status', 'final')->latest('finalized_at')->get()->unique('placement_id')->keyBy('placement_id'),
         ]);
     }
 

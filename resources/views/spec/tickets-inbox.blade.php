@@ -4,7 +4,7 @@
 <div class="page-head">
     <div>
         <h1>Laporan siswa</h1>
-        <p>Laporan dari tombol Lapor ke Guru. Laporan sensitif hanya tampil untuk admin sekolah. Catat setiap tindak lanjut agar penanganan dapat ditelusuri.</p>
+        <p>Laporan dari siswa. Laporan sensitif hanya terlihat oleh admin.</p>
     </div>
 </div>
 

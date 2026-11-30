@@ -5,7 +5,7 @@
     <div>
         <a href="{{ route('admin.index') }}" class="link text-sm">Kembali ke Ringkasan</a>
         <h1 class="text-2xl font-bold text-ink mt-2">Jurnal tertunda per guru</h1>
-        <p class="hint mt-1 max-w-2xl">Jurnal yang sudah dikirim siswa tetapi belum disetujui atau dikembalikan oleh guru pembimbing. Guru dengan jurnal paling lama menunggu tampil paling atas. Ingatkan guru lewat WhatsApp bila perlu.</p>
+        <p class="hint mt-1 max-w-2xl">Jurnal yang belum diperiksa guru. Yang paling lama menunggu ada di atas.</p>
     </div>
 
     <nav class="flex flex-wrap gap-2" aria-label="Saring jurnal">

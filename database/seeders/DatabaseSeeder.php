@@ -424,8 +424,9 @@ class DatabaseSeeder extends Seeder
             $periodA->placements()->update(['legacy_access' => true]);
 
             // Kelas dan grup penempatan demo: kelas dari data siswa, satu grup per tempat PKL + divisi + guru.
+            $termA = \App\Models\PeriodTerm::query()->create(['school_id' => $schoolA->id, 'pkl_period_id' => $periodA->id, 'start_date' => $periodA->start_date, 'end_date' => $periodA->end_date]);
             foreach (Student::query()->get()->groupBy('class_name') as $className => $members) {
-                $class = \App\Models\PeriodClass::query()->create(['school_id' => $schoolA->id, 'pkl_period_id' => $periodA->id, 'name' => $className, 'major' => $members->first()->major]);
+                $class = \App\Models\PeriodClass::query()->create(['school_id' => $schoolA->id, 'pkl_period_id' => $periodA->id, 'name' => $className, 'major' => $members->first()->major, 'period_term_id' => $termA->id]);
                 foreach ($members as $m) {
                     \Illuminate\Support\Facades\DB::table('period_class_members')->insert(['period_class_id' => $class->id, 'school_id' => $schoolA->id, 'pkl_period_id' => $periodA->id, 'student_id' => $m->id]);
                 }
@@ -436,6 +437,7 @@ class DatabaseSeeder extends Seeder
                     'school_id' => $schoolA->id, 'pkl_period_id' => $periodA->id, 'name' => $first->company->name.' - '.$first->department_divisi,
                     'company_id' => $first->company_id, 'teacher_id' => $first->teacher_id, 'department_divisi' => $first->department_divisi,
                     'work_start_time' => $first->work_start_time, 'work_end_time' => $first->work_end_time,
+                    'period_term_id' => $termA->id, 'start_date' => $termA->start_date, 'end_date' => $termA->end_date,
                 ]);
                 Placement::query()->whereIn('id', $members->pluck('id'))->update(['placement_group_id' => $group->id]);
             }

@@ -4,7 +4,7 @@
 <div class="page-head">
     <div>
         <h1>Pengelola penempatan & pembimbing</h1>
-        <p>Tempatkan beberapa siswa sekaligus ke satu mitra, lalu bagi pembimbing sesuai beban. Sistem memperingatkan kuota dan beban guru; keputusan akhir tetap pada Anda. Perubahan pembimbing tidak mengubah keputusan review sebelumnya.</p>
+        <p>Tempatkan banyak siswa sekaligus dan bagi guru pembimbing.</p>
     </div>
 </div>
 

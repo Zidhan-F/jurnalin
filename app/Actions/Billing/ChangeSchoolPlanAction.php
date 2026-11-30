@@ -50,13 +50,6 @@ final class ChangeSchoolPlanAction
             ->values();
     }
 
-    public function upgradeDifference(School $school): int
-    {
-        $diff = SchoolPlan::Pro->price() - SchoolPlan::Regular->price();
-
-        return $this->activeGroupsPaidWith($school, SchoolPlan::Regular)->sum(fn ($r) => $r['students'] * $r['months']) * $diff;
-    }
-
     public function upgrade(User $admin, ?int $quote = null, ?UploadedFile $proof = null): string
     {
         $path = null;

@@ -53,8 +53,8 @@ final class LeaveController extends Controller
 
         $data = $request->validate([
             'type' => ['required', 'in:sick,permission'],
-            'start_date' => ['required', 'date', 'after_or_equal:'.max($earliest, $period->start_date->toDateString()), 'before_or_equal:'.$period->end_date->toDateString()],
-            'end_date' => ['required', 'date', 'after_or_equal:start_date', 'before_or_equal:'.$period->end_date->toDateString()],
+            'start_date' => ['required', 'date', 'after_or_equal:'.max($earliest, $placement->termStart()), 'before_or_equal:'.$placement->termEnd()],
+            'end_date' => ['required', 'date', 'after_or_equal:start_date', 'before_or_equal:'.$placement->termEnd()],
             'reason' => ['required', 'string', 'min:5', 'max:500'],
             'attachment' => ['nullable', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
         ], ['start_date.after_or_equal' => 'Pengajuan untuk tanggal lampau hanya sampai '.$period->backdate_days.' hari ke belakang.']);
@@ -100,7 +100,7 @@ final class LeaveController extends Controller
             $period = $leave->placement->pklPeriod;
             $status = AttendanceStatus::from($leave->type);
             for ($d = CarbonImmutable::parse($leave->start_date); $d <= CarbonImmutable::parse($leave->end_date); $d = $d->addDay()) {
-                if (! $period->isScheduledDay($d)) {
+                if (! $leave->placement->isScheduledDay($d)) {
                     continue;
                 }
                 $existing = Attendance::query()->where('placement_id', $leave->placement_id)->whereDate('attendance_date', $d->toDateString())->first();

@@ -66,8 +66,8 @@ final class StudentController extends Controller
             'todayDate' => $todayDate,
             'nowTime' => $nowLocal->format('H:i'),
             'trackingAllowed' => $student->trackingAllowed(),
-            'isScheduledToday' => $placement?->pklPeriod->isScheduledDay($nowLocal) ?? false,
-            'holidayToday' => $placement ? collect($placement->pklPeriod->holidayList())->firstWhere('date', $todayDate) : null,
+            'isScheduledToday' => $placement?->isScheduledDay($nowLocal) ?? false,
+            'holidayToday' => $placement ? collect($placement->holidayList())->firstWhere('date', $todayDate) : null,
             'notifications' => \App\Models\UserNotification::query()->where('user_id', $request->user()->id)->latest()->limit(3)->get(),
             'targets' => $placement ? [
                 'submitted' => \App\Models\LearningTarget::query()->where('placement_id', $placement->id)->whereIn('status', ['submitted', 'done'])->count(),
@@ -118,7 +118,7 @@ final class StudentController extends Controller
         return view('student.report', [
             'school' => $school,
             'placement' => $placement,
-            'weeks' => $placement ? \App\Support\PklProgress::weeks($placement->pklPeriod, CarbonImmutable::now($school->timezone)) : null,
+            'weeks' => $placement ? \App\Support\PklProgress::weeks($placement, CarbonImmutable::now($school->timezone)) : null,
             'attendedCount' => $placement ? $placement->attendances()->whereIn('status', [AttendanceStatus::Present->value, AttendanceStatus::Late->value])->count() : 0,
             'approvedJournals' => $placement ? $placement->journals()->where('status', JournalStatus::Approved->value)->count() : 0,
         ]);
@@ -144,6 +144,7 @@ final class StudentController extends Controller
             'photo_data_url' => ['nullable', 'string', 'max:450000'],
             'exception_reason' => ['nullable', 'string', 'max:300'],
             'device_id' => ['nullable', 'string', 'max:64'],
+            'captured_at' => ['nullable', 'date'],
             ...($needsLocation ? [
                 'latitude' => ['required', 'numeric', 'between:-90,90'],
                 'longitude' => ['required', 'numeric', 'between:-180,180'],
@@ -176,6 +177,7 @@ final class StudentController extends Controller
                     isOutsideDuty: $request->boolean('is_outside_duty'),
                     exceptionReason: $validated['exception_reason'] ?? null,
                     deviceHash: ! empty($validated['device_id']) ? hash('sha256', $validated['device_id'].'|'.$request->userAgent()) : null,
+                    capturedAt: $validated['captured_at'] ?? null,
                 ));
         } catch (DomainException $e) {
             MediaStorage::discard($photoPath);
@@ -212,15 +214,25 @@ final class StudentController extends Controller
         $validated = $request->validate($needsLocation ? [
             'latitude' => ['required', 'numeric', 'between:-90,90'],
             'longitude' => ['required', 'numeric', 'between:-180,180'],
-        ] : []);
+        ] : []) + $request->validate(['captured_at' => ['nullable', 'date']]);
 
         try {
             $action->handle(
                 attendance: $attendance,
                 studentCoordinates: $needsLocation ? new Coordinates((float) $validated['latitude'], (float) $validated['longitude']) : null,
+                capturedAt: $validated['captured_at'] ?? null,
             );
         } catch (DomainException $e) {
             return back()->withErrors(['attendance' => $e->getMessage()]);
+        }
+
+        // Lanjut langsung ke jurnal hari ini bila belum ada, dengan lama kerja dari jam masuk sampai pulang.
+        if (! Journal::query()->where('placement_id', $placement->id)->whereDate('journal_date', $todayDate)->exists()) {
+            $minutes = $attendance->check_in_at ? (int) $attendance->check_in_at->diffInMinutes(now()) : 480;
+            $minutes = max(30, min(960, (int) (round($minutes / 15) * 15)));
+
+            return redirect()->route('student.journals', ['durasi' => $minutes])
+                ->with('status', 'Absen pulang tercatat. Tulis jurnal hari ini, lama kerja sudah terisi.');
         }
 
         return back()->with('status', 'Absen pulang berhasil dicatat. Terima kasih atas kerja keras Anda hari ini.');
@@ -267,7 +279,7 @@ final class StudentController extends Controller
             'editingJournal' => $editingJournal,
             'placements' => $placements,
             'todayDate' => CarbonImmutable::now($school->timezone)->toDateString(),
-            'earliestDate' => $placement ? max($placement->pklPeriod->start_date->toDateString(), CarbonImmutable::now($school->timezone)->subDays($placement->pklPeriod->backdate_days)->toDateString()) : null,
+            'earliestDate' => $placement ? max($placement->termStart(), CarbonImmutable::now($school->timezone)->subDays($placement->pklPeriod->backdate_days)->toDateString()) : null,
             'templates' => \App\Support\JournalTemplates::forMajor($student->major),
             'recent' => \App\Support\JournalTemplates::recent($student->id),
             'examples' => collect(\App\Support\JournalExamples::SETS)->map(fn ($e) => collect($e)->except('match')->all())->all(),
@@ -296,7 +308,7 @@ final class StudentController extends Controller
 
         $now = CarbonImmutable::now($placement->school->timezone);
         $today = $now->toDateString();
-        $earliest = $existing ? $placement->pklPeriod->start_date->toDateString() : max($placement->pklPeriod->start_date->toDateString(), $now->subDays($placement->pklPeriod->backdate_days)->toDateString());
+        $earliest = $existing ? $placement->termStart() : max($placement->termStart(), $now->subDays($placement->pklPeriod->backdate_days)->toDateString());
         $maxPhotos = max(1, (int) $placement->school->max_journal_photos);
 
         $validated = $request->validate([

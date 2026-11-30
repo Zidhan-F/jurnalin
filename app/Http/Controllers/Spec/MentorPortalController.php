@@ -94,7 +94,7 @@ final class MentorPortalController extends Controller
             $entry = Journal::query()->with(['placement.school', 'placement.pklPeriod', 'student.user'])->findOrFail($journal);
             $p = $this->scopedPlacements($grant)->firstWhere('id', $entry->placement_id) ?? abort(404);
             $school = $p->school;
-            if (CarbonImmutable::now($school->timezone)->toDateString() > $p->pklPeriod->end_date->toDateString()) {
+            if (CarbonImmutable::now($school->timezone)->toDateString() > $p->termEnd()) {
                 return back()->withErrors(['decision' => 'Masa penugasan sudah berakhir. Persetujuan jurnal tidak dapat dilakukan lagi.']);
             }
 

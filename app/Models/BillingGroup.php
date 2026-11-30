@@ -18,6 +18,19 @@ class BillingGroup extends Model
 
     protected $guarded = ['id'];
 
+    protected function casts(): array
+    {
+        return ['auto' => 'boolean'];
+    }
+
+    /** Jangka waktu yang ditagih baris ini; kosong = seluruh periode (data lama). */
+    public function term(): \App\Support\BillingTerm
+    {
+        $period = $this->period;
+
+        return \App\Support\BillingTerm::of($this->term_start ?? $period->start_date, $this->term_end ?? $period->end_date);
+    }
+
     public function members(): BelongsToMany
     {
         return $this->belongsToMany(Student::class, 'billing_group_members');

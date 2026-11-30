@@ -30,8 +30,12 @@ final class GroupAccess
         if ($row->status === 'cancelled') {
             return 'off';
         }
-        if ($row->group_id) {
-            if ($row->stopped || ! $row->starts_on || $today < $row->starts_on) {
+        $unpaid = $row->group_id && (! $row->starts_on || $today < $row->starts_on);
+        // Akses lama (penempatan sebelum ada tagihan) tetap jalan selama tagihannya belum dibayar,
+        // kecuali tagihan atau seluruh sekolah sengaja dinonaktifkan.
+        $keepLegacy = $unpaid && ! $row->stopped && $row->legacy_access && ! $school->require_group_payment;
+        if ($row->group_id && ! $keepLegacy) {
+            if ($row->stopped || $unpaid) {
                 return 'off';
             }
             $end = $row->paid_until;

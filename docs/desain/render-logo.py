@@ -4,8 +4,7 @@ Jalankan dari root repo setelah mengubah public/images/jurnalin-paraf.svg:
     python docs/desain/render-logo.py
 
 Butuh Pillow. Path di bawah harus sama dengan atribut d di SVG.
-Menghasilkan public/images/jurnalin-paraf.png (512px, PWA) dan
-public/favicon.ico (16 sampai 256px). Naikkan juga ?v= favicon di layout.
+Menghasilkan public/favicon.ico (16 sampai 256px). Naikkan juga ?v= favicon di layout.
 """
 from pathlib import Path
 
@@ -49,7 +48,6 @@ def render(size):
 
 
 if __name__ == "__main__":
-    render(512).save(ROOT / "public/images/jurnalin-paraf.png", optimize=True)
     sizes = [16, 24, 32, 48, 64, 128, 256]
     icons = [render(s) for s in sizes]
     icons[-1].save(
@@ -58,4 +56,4 @@ if __name__ == "__main__":
         sizes=[(s, s) for s in sizes],
         append_images=icons[:-1],
     )
-    print("OK: jurnalin-paraf.png dan favicon.ico diperbarui")
+    print("OK: favicon.ico diperbarui")

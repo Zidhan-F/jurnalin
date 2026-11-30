@@ -26,7 +26,7 @@ final class VisitController extends Controller
     {
         $user = $request->user();
         $isAdmin = $user->role === UserRole::SchoolAdmin;
-        $placements = Placement::query()->with(['student.user', 'company'])->where('status', PlacementStatus::Active)
+        $placements = Placement::query()->with(['student.user', 'company', 'pklPeriod', 'group'])->where('status', PlacementStatus::Active)
             ->when(! $isAdmin, fn ($q) => $q->where('teacher_id', $user->teacher?->id))->get();
 
         $visits = VisitReport::query()->with(['company', 'author'])
@@ -39,7 +39,34 @@ final class VisitController extends Controller
             'visits' => $visits,
             'studentNames' => Placement::query()->with('student.user')->whereIn('id', $visits->pluck('placement_ids')->flatten()->filter()->unique())->get()->mapWithKeys(fn ($p) => [$p->id => $p->student->user->name]),
             'isAdmin' => $isAdmin,
+            'suggestions' => $this->suggestions($placements, $user),
+            'preselect' => $request->query('company'),
         ]);
+    }
+
+    /**
+     * Saran kunjungan: tempat PKL dengan siswa bermasalah dulu, lalu yang belum pernah atau paling lama tidak dikunjungi.
+     *
+     * @return \Illuminate\Support\Collection<int, array{company: Company, students: int, attention: int, last: ?\Carbon\CarbonInterface}>
+     */
+    private function suggestions($placements, $user): \Illuminate\Support\Collection
+    {
+        if ($placements->isEmpty()) {
+            return collect();
+        }
+        $today = \Carbon\CarbonImmutable::now($user->school->timezone);
+        $attention = \App\Support\PklMonitor::alerts($placements, $today->toDateString())
+            ->map(fn ($a) => $a['placement'])->unique('id')->countBy('company_id');
+        $last = VisitReport::query()->where('status', 'done')->whereIn('company_id', $placements->pluck('company_id')->unique())
+            ->when($user->role !== UserRole::SchoolAdmin, fn ($q) => $q->where('author_user_id', $user->id))
+            ->selectRaw('company_id, max(visit_date) as last_visit')->groupBy('company_id')->pluck('last_visit', 'company_id');
+
+        return $placements->groupBy('company_id')->map(fn ($items, $id) => [
+            'company' => $items->first()->company,
+            'students' => $items->count(),
+            'attention' => (int) ($attention[$id] ?? 0),
+            'last' => isset($last[$id]) ? \Carbon\CarbonImmutable::parse($last[$id]) : null,
+        ])->sortBy(fn ($r) => [-$r['attention'], $r['last']?->timestamp ?? 0])->values()->take(5);
     }
 
     public function store(Request $request): RedirectResponse

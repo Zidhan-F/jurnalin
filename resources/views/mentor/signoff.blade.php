@@ -2,7 +2,7 @@
 @section('title', 'Jurnal '.$placement->student->user->name)
 
 @php
-    $freq = \App\Support\MentorSignoffPeriods::FREQUENCY_LABELS[$placement->school->mentor_signoff_frequency] ?? 'per minggu';
+    $freq = \App\Support\MentorSignoffPeriods::FREQUENCY_LABELS[$placement->school->mentor_signoff_frequency] ?? 'seminggu sekali';
     $range = fn ($p) => $p['start']->equalTo($p['end'])
         ? $p['start']->translatedFormat('l, j F Y')
         : $p['start']->translatedFormat('j M').' sampai '.$p['end']->translatedFormat('j M Y');
@@ -11,6 +11,7 @@
 
 @section('content')
     <section class="mentor-intro">
+        <x-role-character role="mentor" class="mb-2" />
         <p class="text-sm text-muted">{{ $placement->school->name }}</p>
         <h1>{{ $placement->student->user->name }}</h1>
         <p class="text-muted">{{ $placement->student->class_name }} · {{ $placement->student->major }}</p>
@@ -118,6 +119,23 @@
                         <label class="mentor-check">
                             <input type="checkbox" name="no_drawing" value="1" id="no-drawing" @checked(old('no_drawing'))>
                             <span>Saya tidak bisa menggambar tanda tangan. Gunakan nama yang saya ketik.</span>
+                        </label>
+                        <fieldset>
+                            <legend class="font-semibold mb-1">Penilaian singkat rentang ini <span class="font-normal text-muted">(opsional)</span></legend>
+                            @foreach(\App\Models\MentorSignoff::RATING_ASPECTS as $aspect => $aspectLabel)
+                                <div class="mb-2" role="radiogroup" aria-label="{{ $aspectLabel }}">
+                                    <p class="text-sm mb-1">{{ $aspectLabel }}</p>
+                                    <div class="flex flex-wrap gap-3">
+                                        @foreach(\App\Models\MentorSignoff::RATING_LABELS as $choice => $choiceLabel)
+                                            <label class="mentor-check"><input type="radio" name="ratings[{{ $aspect }}]" value="{{ $choice }}" @checked(old("ratings.$aspect") === $choice)> <span>{{ $choiceLabel }}</span></label>
+                                        @endforeach
+                                    </div>
+                                </div>
+                            @endforeach
+                        </fieldset>
+                        <label class="mentor-check">
+                            <input type="checkbox" name="recruit_interest" value="1" @checked(old('recruit_interest'))>
+                            <span>Kami tertarik merekrut siswa ini setelah lulus.</span>
                         </label>
                         <label class="mentor-check">
                             <input type="checkbox" name="statement" value="1" required>
